@@ -10,6 +10,7 @@ const docsRoutes = require('./routes/docs');
 const inviteRoutes = require('./routes/invites');
 const assetRoutes = require('./routes/assets');
 const commentRoutes = require('./routes/comments');
+const { router: searchRoutes } = require('./routes/search');
 const socketHandler = require('./sockets/socketHandler');
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/api/docs', docsRoutes);
 app.use('/api/invites', inviteRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/comments', commentRoutes);
+app.use('/api/search', searchRoutes);
 
 const { createClient } = require('redis');
 const { createAdapter } = require('@socket.io/redis-adapter');
@@ -36,11 +38,18 @@ const io = new Server(server, {
 
 // Configure horizontal scaling adapter via Redis if URL is provided
 if (process.env.REDIS_URL) {
-  const pubClient = createClient({ url: process.env.REDIS_URL });
+  const pubClient = createClient({ 
+    url: process.env.REDIS_URL,
+    pingInterval: 15000,
+    socket: {
+      keepAlive: true,
+      rejectUnauthorized: false
+    }
+  });
   const subClient = pubClient.duplicate();
 
-  pubClient.on('error', (err) => console.error('Redis Pub Client Error:', err));
-  subClient.on('error', (err) => console.error('Redis Sub Client Error:', err));
+  pubClient.on('error', (err) => console.error('Redis Pub Client Error:', err.message || err));
+  subClient.on('error', (err) => console.error('Redis Sub Client Error:', err.message || err));
 
   Promise.all([pubClient.connect(), subClient.connect()])
     .then(() => {

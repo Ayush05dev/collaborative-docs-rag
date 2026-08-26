@@ -13,4 +13,7 @@ const documentSchema = new mongoose.Schema({
   operationCount: { type: Number, default: 0 }
 }, { timestamps: true });
 
+// Define text indexes for keyword search matching
+documentSchema.index({ title: 'text', previewText: 'text' });
+
 module.exports = mongoose.model('Document', documentSchema);

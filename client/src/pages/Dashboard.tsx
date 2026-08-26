@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useStore } from '../store/useStore';
-import { Plus, FileText, Trash2 } from 'lucide-react';
+import { Plus, FileText, Trash2, Search, X } from 'lucide-react';
 import Header from '../components/Header';
 import { initSocket } from '../socket';
 
@@ -15,6 +15,7 @@ interface Document {
 
 export default function Dashboard() {
   const [docs, setDocs] = useState<Document[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const { token } = useStore();
   const navigate = useNavigate();
 
@@ -25,6 +26,30 @@ export default function Dashboard() {
     }
     fetchDocs();
   }, [token]);
+
+  const handleSearch = async () => {
+    try {
+      const res = await axios.get(`http://localhost:5000/api/search?q=${encodeURIComponent(searchQuery)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setDocs(res.data);
+    } catch (err) {
+      console.error('Search failed:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      fetchDocs();
+      return;
+    }
+
+    const delayDebounceFn = setTimeout(() => {
+      handleSearch();
+    }, 250);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
 
   const fetchDocs = async () => {
     try {
@@ -74,10 +99,30 @@ export default function Dashboard() {
           </div>
           <button 
             onClick={createDoc}
-            className="flex items-center rounded-xl bg-theme-accent px-6 py-3 text-sm font-bold text-white shadow-xl shadow-blue-600/20 hover:bg-blue-700 hover:-translate-y-0.5 transition-all active:scale-95"
+            className="flex items-center rounded-xl bg-theme-accent px-6 py-3 text-sm font-bold text-white shadow-xl shadow-blue-600/20 hover:bg-blue-700 hover:-translate-y-0.5 transition-all active:scale-95 cursor-pointer"
           >
             <Plus className="mr-2 h-5 w-5" /> Create New
           </button>
+        </div>
+
+        {/* Search Input */}
+        <div className="mb-8 relative max-w-md">
+          <input
+            type="text"
+            placeholder="Search documents by title or content..."
+            className="w-full pl-10 pr-10 py-3 rounded-xl border border-theme bg-theme-secondary text-sm focus:border-theme-accent focus:ring-4 focus:ring-theme-accent/10 outline-none transition-all text-theme-primary"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-theme-muted" />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3.5 top-3.5 text-theme-muted hover:text-theme-primary cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
         
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">

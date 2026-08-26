@@ -2,8 +2,21 @@ const express = require('express');
 const Document = require('../models/Document');
 const Operation = require('../models/Operation');
 const auth = require('../middleware/auth');
+const { invalidateUserSearchCache } = require('./search');
 
 const router = express.Router();
+
+async function handleSearchCacheInvalidation(doc) {
+  if (!doc) return;
+  // Invalidate search cache for owner
+  await invalidateUserSearchCache(doc.owner);
+  // Invalidate search cache for all collaborators
+  if (doc.collaborators && doc.collaborators.length > 0) {
+    for (const collabId of doc.collaborators) {
+      await invalidateUserSearchCache(collabId);
+    }
+  }
+}
 
 router.get('/', auth, async (req, res) => {
   try {
@@ -29,6 +42,7 @@ router.post('/', auth, async (req, res) => {
     const { title } = req.body;
     const doc = new Document({ title, owner: req.user._id });
     await doc.save();
+    await handleSearchCacheInvalidation(doc);
     res.status(201).json(doc);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -91,6 +105,7 @@ router.put('/:id/content', auth, async (req, res) => {
     doc.content = content;
     doc.previewText = previewText;
     await doc.save();
+    await handleSearchCacheInvalidation(doc);
     
     res.json(doc);
   } catch (error) {
@@ -108,6 +123,8 @@ router.put('/:id', auth, async (req, res) => {
     );
     if (!doc) return res.status(404).json({ error: 'Document not found or unauthorized' });
     
+    await handleSearchCacheInvalidation(doc);
+
     const io = req.app.get('io');
     if (io) {
         io.to(req.params.id).emit('title_updated', { title });
@@ -211,6 +228,8 @@ router.delete('/:id', auth, async (req, res) => {
     const doc = await Document.findOneAndDelete({ _id: req.params.id, owner: req.user._id });
     if (!doc) return res.status(404).json({ error: 'Document not found or unauthorized' });
     
+    await handleSearchCacheInvalidation(doc);
+
     await require('../models/Operation').deleteMany({ documentId: req.params.id });
     await require('../models/Message').deleteMany({ documentId: req.params.id });
     await require('../models/DocumentSnapshot').deleteMany({ documentId: req.params.id });
