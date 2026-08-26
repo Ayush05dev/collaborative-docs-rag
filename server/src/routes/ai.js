@@ -24,7 +24,7 @@ function chunkText(text, maxChunkWords = 300, overlapWords = 30) {
   const words = text.split(/\s+/).filter(w => w.length > 0);
   const chunks = [];
   let i = 0;
-  
+
   while (i < words.length) {
     const chunkWords = words.slice(i, i + maxChunkWords);
     if (chunkWords.length > 0) {
@@ -251,7 +251,7 @@ router.post('/chats/:sessionId/ask', auth, upload.single('file'), async (req, re
             mimeType: file.mimetype
           }
         };
-      } 
+      }
       // CASE B: PDF Hybrid RAG
       else if (file.mimetype === 'application/pdf') {
         let pdfText = '';
@@ -264,20 +264,20 @@ router.post('/chats/:sessionId/ask', auth, upload.single('file'), async (req, re
         } catch (parseErr) {
           console.error('[PDF_PARSE_ERROR]: Failed to extract text from PDF buffer:', parseErr.message || parseErr);
         }
-        
+
         if (pdfText.trim()) {
           // If PDF is short (under 4,000 characters), send it all directly
           if (pdfText.length <= 4000) {
             contextText += `\n\n=== Attached PDF Context (Title: ${file.originalname}) ===\n${pdfText}`;
-          } 
+          }
           // If PDF is large, run in-memory cosine-similarity chunk filters
           else {
             const pdfChunks = chunkText(pdfText, 250, 25);
-            
+
             // Heuristic check for generic summarization queries (where semantic search fails)
             const genericTerms = ['summary', 'summarize', 'about', 'analyse', 'analysis', 'what does', 'explain this', 'overview', 'tells', 'says'];
             const isGenericQuery = genericTerms.some(term => question.toLowerCase().includes(term));
-            
+
             let topScoredChunks = [];
             if (isGenericQuery) {
               console.log(`[PDF_SUMMARIZATION_HEURISTIC]: Generic query detected ("${question}"). Directly feeding first 4 introductory chunks of PDF.`);
@@ -374,7 +374,7 @@ Answer:
     }
 
     const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
-    
+
     // Trigger multimodal stream generator if image is attached
     const payload = imagePart ? [prompt, imagePart] : prompt;
     const resultStream = await model.generateContentStream(payload);
@@ -387,8 +387,8 @@ Answer:
     }
 
     // 9. Save user question (with attachment indicators) and AI response to MongoDB
-    const displayQuestion = file 
-      ? `[File Attachment: ${file.originalname}] ${question}` 
+    const displayQuestion = file
+      ? `[File Attachment: ${file.originalname}] ${question}`
       : question;
 
     session.messages.push({ sender: 'user', text: displayQuestion });

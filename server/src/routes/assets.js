@@ -65,7 +65,7 @@ router.post('/upload', auth, upload.single('image'), async (req, res) => {
       uploadedBy: req.user._id
     });
     await asset.save();
- 
+
     // If it's a PDF, schedule background text extraction and semantic Pinecone indexing
     if (asset.fileType === 'application/pdf') {
       await queueAssetIndexing(asset._id);

@@ -40,7 +40,7 @@ const io = new Server(server, {
 
 // Configure horizontal scaling adapter via Redis if URL is provided
 if (process.env.REDIS_URL) {
-  const pubClient = createClient({ 
+  const pubClient = createClient({
     url: process.env.REDIS_URL,
     pingInterval: 15000,
     socket: {

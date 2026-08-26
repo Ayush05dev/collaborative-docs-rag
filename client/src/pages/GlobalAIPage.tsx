@@ -27,7 +27,7 @@ export default function GlobalAIPage() {
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
-  
+
   const { token } = useStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -178,7 +178,7 @@ export default function GlobalAIPage() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    
+
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       const limitBytes = 10 * 1024 * 1024;
@@ -207,11 +207,11 @@ export default function GlobalAIPage() {
     setLoading(true);
 
     // Optimistically insert user's message including file attachment indicator
-    const userMsg: ChatMessage = { 
-      sender: 'user', 
-      text: selectedFile 
-        ? `[File Attachment: ${selectedFile.name}] ${question}` 
-        : question 
+    const userMsg: ChatMessage = {
+      sender: 'user',
+      text: selectedFile
+        ? `[File Attachment: ${selectedFile.name}] ${question}`
+        : question
     };
     setMessages((prev) => [...prev, userMsg]);
 
@@ -309,10 +309,10 @@ export default function GlobalAIPage() {
   // Helper parser to format Markdown styles inside bubbles
   const formatMessageText = (text: string) => {
     if (!text) return '';
-    
+
     // Split code blocks: ```code```
     const parts = text.split(/(```[\s\S]*?```)/g);
-    
+
     return parts.map((part, index) => {
       if (part.startsWith('```') && part.endsWith('```')) {
         const codeLines = part.slice(3, -3).trim();
@@ -387,11 +387,10 @@ export default function GlobalAIPage() {
 
   return (
     <div className="flex h-[calc(100vh-100px)] w-full overflow-hidden rounded-2xl border border-theme bg-theme-secondary shadow-theme-lg transition-colors duration-300">
-      
+
       {/* Sidebar: Chats Selector (collapsable) */}
-      <div className={`transition-all duration-300 ease-in-out flex flex-col bg-theme-tertiary/20 ${
-        isSidebarOpen ? 'w-64 border-r border-theme opacity-100' : 'w-0 border-r-0 opacity-0 overflow-hidden'
-      }`}>
+      <div className={`transition-all duration-300 ease-in-out flex flex-col bg-theme-tertiary/20 ${isSidebarOpen ? 'w-64 border-r border-theme opacity-100' : 'w-0 border-r-0 opacity-0 overflow-hidden'
+        }`}>
         <div className="flex items-center justify-between border-b border-theme p-4 min-w-[240px]">
           <span className="text-[10px] font-black uppercase tracking-wider text-theme-muted">
             Global Assistants
@@ -413,11 +412,10 @@ export default function GlobalAIPage() {
                 setActiveSessionId(s._id);
                 handleClearFile();
               }}
-              className={`w-full text-left text-xs rounded-xl px-3.5 py-3 transition-all truncate flex items-center justify-between cursor-pointer border ${
-                s._id === activeSessionId
+              className={`w-full text-left text-xs rounded-xl px-3.5 py-3 transition-all truncate flex items-center justify-between cursor-pointer border ${s._id === activeSessionId
                   ? 'bg-purple-500/10 border-purple-500/35 text-purple-400 font-extrabold shadow-sm'
                   : 'border-transparent hover:bg-theme-tertiary/60 text-theme-primary'
-              }`}
+                }`}
             >
               <span className="truncate flex-1">{s.title}</span>
               {s._id === activeSessionId && (
@@ -429,7 +427,7 @@ export default function GlobalAIPage() {
       </div>
 
       {/* Main Chat Container */}
-      <div 
+      <div
         className="flex flex-1 flex-col bg-theme-secondary relative"
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -444,7 +442,7 @@ export default function GlobalAIPage() {
             </div>
           </div>
         )}
-        
+
         {/* Chat Header */}
         <div className="flex items-center justify-between border-b border-theme px-6 py-4">
           <div className="flex items-center">
@@ -493,7 +491,7 @@ export default function GlobalAIPage() {
                 Global Workspace Assistant
               </h3>
               <p className="text-xs text-theme-muted leading-relaxed">
-                I can search and answer questions across **all documents** you have access to. 
+                I can search and answer questions across **all documents** you have access to.
                 You can also attach **images** or **PDFs (up to 10MB)** or drag them here to analyze.
               </p>
             </div>
@@ -503,9 +501,8 @@ export default function GlobalAIPage() {
 
               return (
                 <div key={index} className={`flex space-x-3.5 ${isAI ? 'items-start animate-in slide-in-from-left-2 duration-150' : 'items-start flex-row-reverse space-x-reverse animate-in slide-in-from-right-2 duration-150'}`}>
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs shadow-sm ${
-                    isAI ? 'bg-purple-500/10 border-purple-500/20 text-purple-500' : 'bg-purple-500/10 border-purple-500/20 text-purple-500'
-                  }`}>
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs shadow-sm ${isAI ? 'bg-purple-500/10 border-purple-500/20 text-purple-500' : 'bg-purple-500/10 border-purple-500/20 text-purple-500'
+                    }`}>
                     {isAI ? <Bot className="h-4.5 w-4.5" /> : <User className="h-4.5 w-4.5" />}
                   </div>
 
@@ -513,12 +510,11 @@ export default function GlobalAIPage() {
                     <span className="text-[9px] font-black text-theme-muted uppercase tracking-tighter mb-0.5">
                       {isAI ? 'AI Assistant' : 'You'}
                     </span>
-                    
-                    <div className={`px-4.5 py-3 text-xs leading-relaxed shadow-sm break-words whitespace-pre-wrap ${
-                      isAI 
-                        ? 'bg-theme-tertiary text-theme-primary border border-theme rounded-2xl rounded-tl-none' 
+
+                    <div className={`px-4.5 py-3 text-xs leading-relaxed shadow-sm break-words whitespace-pre-wrap ${isAI
+                        ? 'bg-theme-tertiary text-theme-primary border border-theme rounded-2xl rounded-tl-none'
                         : 'bg-purple-600 text-white rounded-2xl rounded-tr-none font-medium'
-                    }`}>
+                      }`}>
                       {isAI ? (
                         <>
                           {formatMessageText(msg.text) || (msg.isStreaming ? 'Thinking...' : '')}
@@ -542,7 +538,7 @@ export default function GlobalAIPage() {
                                   )}
                                   <span className="truncate max-w-[180px] text-purple-100">{fileName}</span>
                                 </div>
-                                
+
                                 {isImage && filePreview && (
                                   <div className="mt-1 max-w-[180px] rounded-lg overflow-hidden border border-white/10 shadow">
                                     <img src={filePreview} alt="Attached Preview" className="max-h-24 w-auto object-cover" />
@@ -567,7 +563,7 @@ export default function GlobalAIPage() {
 
         {/* Input Form with Attachment Tray */}
         <form onSubmit={handleAskAI} className="border-t border-theme p-4 space-y-3 bg-theme-secondary">
-          
+
           {/* Selected File Preview Capsule (slide up transition) */}
           {selectedFile && (
             <div className="flex items-center space-x-2 bg-theme-tertiary border border-theme rounded-xl px-3 py-1.5 w-fit shadow-sm animate-in slide-in-from-bottom-2 duration-200">
@@ -620,7 +616,7 @@ export default function GlobalAIPage() {
               onChange={(e) => setInputText(e.target.value)}
               disabled={loading || !activeSessionId}
             />
-            
+
             <button
               type="submit"
               disabled={loading || !inputText.trim() || !activeSessionId}
