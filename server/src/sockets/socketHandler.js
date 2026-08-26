@@ -1,7 +1,57 @@
 const Operation = require('../models/Operation');
 const jwt = require('jsonwebtoken');
+const redisClient = require('../services/redis');
 
-const presence = new Map(); // docId -> Map(userId -> { username, cursor: { start, end } })
+// In-memory fallback presence if Redis is not configured
+const localPresence = new Map(); 
+
+/**
+ * Updates a user's presence state in Redis (or memory).
+ */
+async function updatePresence(documentId, userId, data) {
+  try {
+    if (redisClient) {
+      const key = `presence:${documentId}`;
+      if (data) {
+        await redisClient.hSet(key, userId, JSON.stringify(data));
+        await redisClient.expire(key, 86400); // Expire presence after 1 day of inactivity
+      } else {
+        await redisClient.hDel(key, userId);
+      }
+    } else {
+      if (!localPresence.has(documentId)) {
+        localPresence.set(documentId, new Map());
+      }
+      const docPresence = localPresence.get(documentId);
+      if (data) {
+        docPresence.set(userId, data);
+      } else {
+        docPresence.delete(userId);
+      }
+    }
+  } catch (err) {
+    console.error('Failed to update presence state:', err);
+  }
+}
+
+/**
+ * Retrieves the presence list of all active users in a document room.
+ */
+async function getPresence(documentId) {
+  try {
+    if (redisClient) {
+      const raw = await redisClient.hGetAll(`presence:${documentId}`);
+      if (!raw) return [];
+      return Object.entries(raw).map(([userId, val]) => [userId, JSON.parse(val)]);
+    } else {
+      const docPresence = localPresence.get(documentId);
+      return docPresence ? Array.from(docPresence.entries()) : [];
+    }
+  } catch (err) {
+    console.error('Failed to get presence state:', err);
+    return [];
+  }
+}
 
 module.exports = (io) => {
   // Authentication middleware for socket
@@ -20,21 +70,19 @@ module.exports = (io) => {
   io.on('connection', (socket) => {
     console.log(`User connected: ${socket.user.username}`);
 
-    socket.on('join_document', (documentId) => {
+    socket.on('join_document', async (documentId) => {
       socket.join(documentId);
       socket.currentDocument = documentId;
 
-      if (!presence.has(documentId)) {
-        presence.set(documentId, new Map());
-      }
-      const docPresence = presence.get(documentId);
-      docPresence.set(socket.user._id.toString(), {
+      // Add user to presence tracking
+      await updatePresence(documentId, socket.user._id.toString(), {
         username: socket.user.username,
         cursor: null
       });
 
-      // Broadcast updated presence
-      io.to(documentId).emit('presence_update', Array.from(docPresence.entries()));
+      // Broadcast updated presence list to the document room
+      const presenceList = await getPresence(documentId);
+      io.to(documentId).emit('presence_update', presenceList);
       socket.broadcast.to(documentId).emit('user_joined', socket.user.username);
 
       // Request initial Yjs state from another user in the same room
@@ -71,7 +119,7 @@ module.exports = (io) => {
             });
             await newMessage.save();
             
-            // Broadcast the message to everyone in the room (including sender if needed, but usually sender adds locally)
+            // Broadcast the message to everyone in the room
             io.to(documentId).emit('receive_message', newMessage);
         } catch (err) {
             console.error('Failed to send message:', err);
@@ -140,43 +188,43 @@ module.exports = (io) => {
       }
     });
 
-    socket.on('cursor_move', (cursor) => {
+    socket.on('cursor_move', async (cursor) => {
       const documentId = socket.currentDocument;
       if (!documentId) return;
 
-      const docPresence = presence.get(documentId);
-      if (docPresence) {
-        const userPresence = docPresence.get(socket.user._id.toString());
-        if (userPresence) {
-          userPresence.cursor = cursor;
-          socket.broadcast.to(documentId).emit('cursor_update', {
-            userId: socket.user._id,
-            username: socket.user.username,
-            cursor
-          });
-        }
-      }
+      await updatePresence(documentId, socket.user._id.toString(), {
+        username: socket.user.username,
+        cursor
+      });
+
+      socket.broadcast.to(documentId).emit('cursor_update', {
+        userId: socket.user._id,
+        username: socket.user.username,
+        cursor
+      });
     });
 
-    socket.on('leave_document', () => {
-      handleLeave(socket);
+    socket.on('leave_document', async () => {
+      await handleLeave(socket);
     });
 
-    socket.on('disconnect', () => {
-      handleLeave(socket);
+    socket.on('disconnect', async () => {
+      await handleLeave(socket);
       console.log(`User disconnected: ${socket.user.username}`);
     });
 
-    function handleLeave(socket) {
+    async function handleLeave(socket) {
       const documentId = socket.currentDocument;
       if (documentId) {
         socket.leave(documentId);
-        const docPresence = presence.get(documentId);
-        if (docPresence) {
-          docPresence.delete(socket.user._id.toString());
-          io.to(documentId).emit('presence_update', Array.from(docPresence.entries()));
-          socket.broadcast.to(documentId).emit('user_left', socket.user.username);
-        }
+        
+        // Remove user presence
+        await updatePresence(documentId, socket.user._id.toString(), null);
+        
+        // Broadcast updated presence list
+        const presenceList = await getPresence(documentId);
+        io.to(documentId).emit('presence_update', presenceList);
+        socket.broadcast.to(documentId).emit('user_left', socket.user.username);
         socket.currentDocument = null;
       }
     }

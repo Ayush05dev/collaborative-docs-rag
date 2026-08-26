@@ -22,12 +22,35 @@ app.use('/api/docs', docsRoutes);
 app.use('/api/invites', inviteRoutes);
 app.use('/api/assets', assetRoutes);
 
+const { createClient } = require('redis');
+const { createAdapter } = require('@socket.io/redis-adapter');
+
 const io = new Server(server, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
   }
 });
+
+// Configure horizontal scaling adapter via Redis if URL is provided
+if (process.env.REDIS_URL) {
+  const pubClient = createClient({ url: process.env.REDIS_URL });
+  const subClient = pubClient.duplicate();
+
+  pubClient.on('error', (err) => console.error('Redis Pub Client Error:', err));
+  subClient.on('error', (err) => console.error('Redis Sub Client Error:', err));
+
+  Promise.all([pubClient.connect(), subClient.connect()])
+    .then(() => {
+      io.adapter(createAdapter(pubClient, subClient));
+      console.log('Horizontal scaling adapter configured: Socket.io connected to Redis.');
+    })
+    .catch(err => {
+      console.error('Failed to connect to Redis adapter:', err);
+    });
+} else {
+  console.log('REDIS_URL not set. Running WebSockets in single-instance mode.');
+}
 
 app.set('io', io);
 socketHandler(io);
