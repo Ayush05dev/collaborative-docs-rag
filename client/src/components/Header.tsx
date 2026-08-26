@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { ArrowLeft, UserPlus, LogOut, FileText, X, Trash2, MessageSquare, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, UserPlus, LogOut, FileText, X, Trash2, MessageSquare, MessageCircle, Sun, Moon } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import UserPresence from './UserPresence';
 import axios from 'axios';
@@ -15,9 +15,10 @@ interface HeaderProps {
   onTitleChange?: (newTitle: string) => void;
   onCollaboratorsChange?: (newCollaborators: any[]) => void;
   onChatToggle?: () => void;
+  onCommentsToggle?: () => void;
 }
 
-export default function Header({ type, docTitle, docOwner, docCollaborators, unreadMessages, onTitleChange, onCollaboratorsChange, onChatToggle }: HeaderProps) {
+export default function Header({ type, docTitle, docOwner, docCollaborators, unreadMessages, onTitleChange, onCollaboratorsChange, onChatToggle, onCommentsToggle }: HeaderProps) {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user, token, logout, darkMode, toggleDarkMode } = useStore();
@@ -190,6 +191,14 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                         {unreadMessages}
                     </span>
                 ) : null}
+              </button>
+
+              <button 
+                onClick={onCommentsToggle}
+                title="Toggle Comments"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
+              >
+                <MessageCircle className="h-5 w-5" />
               </button>
 
               {isOwner && (

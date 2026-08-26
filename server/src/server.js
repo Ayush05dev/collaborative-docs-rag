@@ -9,6 +9,7 @@ const authRoutes = require('./routes/auth');
 const docsRoutes = require('./routes/docs');
 const inviteRoutes = require('./routes/invites');
 const assetRoutes = require('./routes/assets');
+const commentRoutes = require('./routes/comments');
 const socketHandler = require('./sockets/socketHandler');
 
 const app = express();
@@ -21,6 +22,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/docs', docsRoutes);
 app.use('/api/invites', inviteRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/comments', commentRoutes);
 
 const { createClient } = require('redis');
 const { createAdapter } = require('@socket.io/redis-adapter');

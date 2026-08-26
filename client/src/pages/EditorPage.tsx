@@ -6,6 +6,7 @@ import { initSocket, disconnectSocket } from '../socket';
 import Editor from '../components/Editor';
 import Header from '../components/Header';
 import ChatSidebar from '../components/ChatSidebar';
+import CommentsSidebar from '../components/CommentsSidebar';
 
 interface ContentRestoredEvent {
   content: string;
@@ -19,10 +20,48 @@ export default function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const [doc, setDoc] = useState<any>(null);
   const [showChat, setShowChat] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [activeSelection, setActiveSelection] = useState('');
   const [contentKey, setContentKey] = useState(0);
   const [restoredContent, setRestoredContent] = useState<string | null>(null);
   const showChatRef = useRef(showChat);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const handleSelection = () => {
+      const selection = window.getSelection();
+      const text = selection ? selection.toString().trim() : '';
+      
+      const activeElement = document.activeElement;
+      // Do not clear the selection if focus shifted to comment input/textarea fields
+      if (!text && activeElement && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA')) {
+        return;
+      }
+
+      if (text && selection?.anchorNode) {
+        const anchorElement = selection.anchorNode.nodeType === Node.TEXT_NODE 
+          ? selection.anchorNode.parentElement 
+          : selection.anchorNode as Element;
+        
+        const isInsideEditor = anchorElement && (
+          anchorElement.closest('.bn-editor') || 
+          anchorElement.closest('.bn-container') || 
+          anchorElement.closest('[contenteditable="true"]')
+        );
+        
+        if (isInsideEditor) {
+          setActiveSelection(text);
+          return;
+        }
+      }
+
+      if (!text) {
+        setActiveSelection('');
+      }
+    };
+    document.addEventListener('selectionchange', handleSelection);
+    return () => document.removeEventListener('selectionchange', handleSelection);
+  }, []);
 
   useEffect(() => {
     showChatRef.current = showChat;
@@ -130,8 +169,18 @@ export default function EditorPage() {
   const isOwner = String(doc.owner) === String(user?._id);
 
   const toggleChat = () => {
-      if (!showChat) setUnreadCount(0);
+      if (!showChat) {
+        setUnreadCount(0);
+        setShowComments(false);
+      }
       setShowChat(!showChat);
+  };
+
+  const toggleComments = () => {
+      if (!showComments) {
+        setShowChat(false);
+      }
+      setShowComments(!showComments);
   };
 
   return (
@@ -145,6 +194,7 @@ export default function EditorPage() {
         onTitleChange={(newTitle) => setDoc({ ...doc, title: newTitle })}
         onCollaboratorsChange={(updatedDoc: any) => setDoc({ ...doc, collaborators: updatedDoc.collaborators, roles: updatedDoc.roles })}
         onChatToggle={toggleChat}
+        onCommentsToggle={toggleComments}
       />
       <div className="flex flex-1 overflow-hidden">
         <main className="flex-1 overflow-hidden p-6 lg:p-8">
@@ -161,6 +211,16 @@ export default function EditorPage() {
             <ChatSidebar 
                 documentId={id!} 
                 onClose={() => setShowChat(false)} 
+            />
+        )}
+
+        {showComments && (
+            <CommentsSidebar 
+                documentId={id!} 
+                currentUserRole={currentUserRole}
+                activeSelection={activeSelection}
+                onCommentCreated={() => setActiveSelection('')}
+                onClose={() => setShowComments(false)} 
             />
         )}
       </div>
