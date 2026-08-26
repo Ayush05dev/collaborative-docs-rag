@@ -3,18 +3,23 @@ const Document = require('../models/Document');
 const Operation = require('../models/Operation');
 const auth = require('../middleware/auth');
 const { invalidateUserSearchCache } = require('./search');
+const { queueDocumentIndexing } = require('../services/aiQueue');
 
 const router = express.Router();
 
 async function handleSearchCacheInvalidation(doc) {
   if (!doc) return;
-  // Invalidate search cache for owner
-  await invalidateUserSearchCache(doc.owner);
-  // Invalidate search cache for all collaborators
-  if (doc.collaborators && doc.collaborators.length > 0) {
-    for (const collabId of doc.collaborators) {
-      await invalidateUserSearchCache(collabId);
+  try {
+    // Invalidate search cache for owner
+    await invalidateUserSearchCache(doc.owner);
+    // Invalidate search cache for all collaborators
+    if (doc.collaborators && doc.collaborators.length > 0) {
+      for (const collabId of doc.collaborators) {
+        await invalidateUserSearchCache(collabId);
+      }
     }
+  } catch (err) {
+    console.warn('[CACHE_INVALIDATION_WARNING]: Failed to clear search cache (possibly Redis transient drop). Error:', err.message || err);
   }
 }
 
@@ -62,6 +67,9 @@ router.get('/:id', auth, async (req, res) => {
       return res.status(403).json({ error: 'Unauthorized: You do not have access to this document.' });
     }
     
+    // Automatically queue document indexing in background on open to keep Pinecone sync robust
+    await queueDocumentIndexing(doc._id);
+    
     res.json({ doc });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -106,6 +114,7 @@ router.put('/:id/content', auth, async (req, res) => {
     doc.previewText = previewText;
     await doc.save();
     await handleSearchCacheInvalidation(doc);
+    await queueDocumentIndexing(doc._id);
     
     res.json(doc);
   } catch (error) {
@@ -233,6 +242,8 @@ router.delete('/:id', auth, async (req, res) => {
     await require('../models/Operation').deleteMany({ documentId: req.params.id });
     await require('../models/Message').deleteMany({ documentId: req.params.id });
     await require('../models/DocumentSnapshot').deleteMany({ documentId: req.params.id });
+    await require('../models/Comment').deleteMany({ documentId: req.params.id });
+    await require('../models/AIChatSession').deleteMany({ documentId: req.params.id });
     res.json({ message: 'Document deleted' });
   } catch (error) {
     res.status(500).json({ error: error.message });

@@ -11,6 +11,7 @@ const inviteRoutes = require('./routes/invites');
 const assetRoutes = require('./routes/assets');
 const commentRoutes = require('./routes/comments');
 const { router: searchRoutes } = require('./routes/search');
+const aiRoutes = require('./routes/ai');
 const socketHandler = require('./sockets/socketHandler');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/invites', inviteRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/ai', aiRoutes);
 
 const { createClient } = require('redis');
 const { createAdapter } = require('@socket.io/redis-adapter');
@@ -65,6 +67,12 @@ if (process.env.REDIS_URL) {
 
 app.set('io', io);
 socketHandler(io);
+
+// Boot background AI indexing worker if Redis URL is configured
+if (process.env.REDIS_URL) {
+  require('./services/aiWorker');
+  console.log('Background AI indexing worker booted.');
+}
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/opsync';

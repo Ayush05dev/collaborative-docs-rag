@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const Document = require('../models/Document');
 const Asset = require('../models/Asset');
 const { uploadToCloudinary } = require('../services/cloudinary');
+const { queueAssetIndexing } = require('../services/aiQueue');
 
 const router = express.Router();
 
@@ -31,10 +32,10 @@ router.post('/upload', auth, upload.single('image'), async (req, res) => {
       return res.status(400).json({ error: 'File size exceeds the 10MB limit.' });
     }
 
-    // 2. Enforce supported file MIME types (JPG, PNG, WEBP)
-    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    // 2. Enforce supported file MIME types (JPG, PNG, WEBP, PDF)
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
     if (!allowedMimeTypes.includes(file.mimetype)) {
-      return res.status(400).json({ error: 'Unsupported file format. Only JPG, PNG, and WEBP are allowed.' });
+      return res.status(400).json({ error: 'Unsupported file format. Only JPG, PNG, WEBP, and PDF are allowed.' });
     }
 
     // 3. Verify target document permissions (User must be Owner or Editor)
@@ -64,12 +65,17 @@ router.post('/upload', auth, upload.single('image'), async (req, res) => {
       uploadedBy: req.user._id
     });
     await asset.save();
+ 
+    // If it's a PDF, schedule background text extraction and semantic Pinecone indexing
+    if (asset.fileType === 'application/pdf') {
+      await queueAssetIndexing(asset._id);
+    }
 
     // 6. Return the CDN asset URL back to the rich-text editor
     res.status(201).json({ url: asset.url });
   } catch (error) {
     console.error('[ASSET_UPLOAD_ERROR]:', error);
-    res.status(500).json({ error: 'Failed to upload image. Please try again later.' });
+    res.status(500).json({ error: 'Failed to upload image or PDF. Please try again later.' });
   }
 });
 

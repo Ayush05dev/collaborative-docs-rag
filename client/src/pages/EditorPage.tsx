@@ -7,6 +7,7 @@ import Editor from '../components/Editor';
 import Header from '../components/Header';
 import ChatSidebar from '../components/ChatSidebar';
 import CommentsSidebar from '../components/CommentsSidebar';
+import AISidebar from '../components/AISidebar';
 
 interface ContentRestoredEvent {
   content: string;
@@ -21,6 +22,7 @@ export default function EditorPage() {
   const [doc, setDoc] = useState<any>(null);
   const [showChat, setShowChat] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  const [showAI, setShowAI] = useState(false);
   const [activeSelection, setActiveSelection] = useState('');
   const [contentKey, setContentKey] = useState(0);
   const [restoredContent, setRestoredContent] = useState<string | null>(null);
@@ -172,6 +174,7 @@ export default function EditorPage() {
       if (!showChat) {
         setUnreadCount(0);
         setShowComments(false);
+        setShowAI(false);
       }
       setShowChat(!showChat);
   };
@@ -179,8 +182,17 @@ export default function EditorPage() {
   const toggleComments = () => {
       if (!showComments) {
         setShowChat(false);
+        setShowAI(false);
       }
       setShowComments(!showComments);
+  };
+
+  const toggleAI = () => {
+      if (!showAI) {
+        setShowChat(false);
+        setShowComments(false);
+      }
+      setShowAI(!showAI);
   };
 
   return (
@@ -195,6 +207,7 @@ export default function EditorPage() {
         onCollaboratorsChange={(updatedDoc: any) => setDoc({ ...doc, collaborators: updatedDoc.collaborators, roles: updatedDoc.roles })}
         onChatToggle={toggleChat}
         onCommentsToggle={toggleComments}
+        onAIToggle={toggleAI}
       />
       <div className="flex flex-1 overflow-hidden">
         <main className="flex-1 overflow-hidden p-6 lg:p-8">
@@ -221,6 +234,13 @@ export default function EditorPage() {
                 activeSelection={activeSelection}
                 onCommentCreated={() => setActiveSelection('')}
                 onClose={() => setShowComments(false)} 
+            />
+        )}
+
+        {showAI && (
+            <AISidebar 
+                documentId={id!} 
+                onClose={() => setShowAI(false)} 
             />
         )}
       </div>

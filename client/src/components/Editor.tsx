@@ -154,6 +154,27 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
     };
   }, [socket, yDoc, awareness, token, contentLoaded, saveToDB, user]);
 
+  // Automatically trigger debounced autosave to DB as user types
+  useEffect(() => {
+    if (!contentLoaded) return;
+
+    let debounceTimeout: NodeJS.Timeout;
+    
+    const unsubscribe = editor.onChange(() => {
+      clearTimeout(debounceTimeout);
+      debounceTimeout = setTimeout(() => {
+        saveToDB();
+      }, 1500); // 1.5 seconds of idle time triggers autosave
+    });
+
+    return () => {
+      clearTimeout(debounceTimeout);
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
+  }, [editor, contentLoaded, saveToDB]);
+
   return (
     <div className="h-full w-full overflow-y-auto bg-theme-secondary p-12 transition-colors duration-300">
       <BlockNoteView 
