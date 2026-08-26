@@ -90,6 +90,11 @@ module.exports = (io) => {
       socket.to(documentId).emit('request_initial_state', { socketId: socket.id });
     });
 
+    socket.on('get_current_presence', async (documentId) => {
+      const presenceList = await getPresence(documentId);
+      socket.emit('presence_update', presenceList);
+    });
+
     socket.on('send_initial_state', ({ socketId, state }) => {
         io.to(socketId).emit('receive_initial_state', state);
     });

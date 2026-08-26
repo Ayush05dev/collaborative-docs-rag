@@ -137,138 +137,140 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   };
 
   return (
-    <header className="border-b border-theme bg-theme-secondary px-6 py-3 shadow-theme transition-colors duration-300">
-      <div className="mx-auto flex max-w-7xl items-center justify-between">
-        <div className="flex items-center space-x-4">
-          {type === 'editor' ? (
-            <>
-              <button onClick={() => navigate('/')} className="text-theme-secondary hover:text-theme-primary transition-colors">
-                <ArrowLeft className="h-6 w-6" />
-              </button>
-              <FileText className="h-5 w-5 text-theme-accent" />
-              {isEditingTitle && isOwner ? (
-                <input
-                  type="text"
-                  className="rounded border border-theme-accent bg-transparent px-2 py-1 text-lg font-bold text-theme-primary outline-none focus:ring-2 focus:ring-theme-accent/20"
-                  value={currentTitle}
-                  onChange={(e) => setCurrentTitle(e.target.value)}
-                  onBlur={handleTitleSubmit}
-                  onKeyDown={(e) => e.key === 'Enter' && handleTitleSubmit()}
-                  autoFocus
-                />
-              ) : (
-                <div className="flex items-center space-x-2.5">
-                  <h1 
-                    className={`text-lg font-bold text-theme-primary ${isOwner ? 'cursor-pointer hover:bg-theme-tertiary px-2 py-1 rounded transition-colors' : ''}`}
-                    onClick={() => isOwner && setIsEditingTitle(true)}
-                    title={isOwner ? "Click to rename" : ""}
-                  >
-                    {currentTitle || 'Loading...'}
-                  </h1>
-                  {(() => {
-                    if (isOwner) {
-                      return (
-                        <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
-                          Owner
-                        </span>
-                      );
-                    }
-                    const roleObj = docOwner?.roles?.find((r: any) => String(r.userId) === String(user?._id));
-                    const role = roleObj ? roleObj.role : 'editor';
-                    if (role === 'editor') {
-                      return (
-                        <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
-                          Editor
-                        </span>
-                      );
-                    } else {
-                      return (
-                        <span className="rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
-                          Viewer
-                        </span>
-                      );
-                    }
-                  })()}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center space-x-2">
-               <div className="rounded bg-theme-accent p-1.5 shadow-lg shadow-blue-600/20">
-                  <FileText className="h-5 w-5 text-white" />
-               </div>
-               <h1 className="text-xl font-black tracking-tight text-theme-primary">OpSync</h1>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center space-x-3">
-          {type === 'editor' && id && (
-            <>
-              <UserPresence documentId={id} />
-              
-              <button 
-                onClick={onChatToggle}
-                title="Toggle Chat"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
-              >
-                <MessageSquare className="h-5 w-5" />
-                {unreadMessages && unreadMessages > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-theme-secondary">
-                        {unreadMessages}
-                    </span>
-                ) : null}
-              </button>
-
-              <button 
-                onClick={onCommentsToggle}
-                title="Toggle Comments"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
-              >
-                <MessageCircle className="h-5 w-5" />
-              </button>
-
-              <button 
-                onClick={onAIToggle}
-                title="AI Assistant"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm cursor-pointer"
-              >
-                <Sparkles className="h-5 w-5 text-purple-500 animate-pulse" />
-              </button>
-
-              {isOwner && (
-                <button 
-                  onClick={() => setShowInviteModal(true)}
-                  title="Invite Collaborator"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-accent-light text-theme-accent hover:bg-theme-accent/20 transition-all border border-theme-accent/20 shadow-sm"
-                >
-                  <UserPlus className="h-5 w-5" />
+    <>
+      <header className="sticky top-0 z-40 border-b border-theme bg-theme-secondary/80 backdrop-blur-md px-6 py-3 shadow-theme transition-all duration-300">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <div className="flex items-center space-x-4">
+            {type === 'editor' ? (
+              <>
+                <button onClick={() => navigate('/')} className="text-theme-secondary hover:text-theme-primary transition-colors">
+                  <ArrowLeft className="h-6 w-6" />
                 </button>
-              )}
+                <FileText className="h-5 w-5 text-theme-accent" />
+                {isEditingTitle && isOwner ? (
+                  <input
+                    type="text"
+                    className="rounded border border-theme-accent bg-transparent px-2 py-1 text-lg font-bold text-theme-primary outline-none focus:ring-2 focus:ring-theme-accent/20"
+                    value={currentTitle}
+                    onChange={(e) => setCurrentTitle(e.target.value)}
+                    onBlur={handleTitleSubmit}
+                    onKeyDown={(e) => e.key === 'Enter' && handleTitleSubmit()}
+                    autoFocus
+                  />
+                ) : (
+                  <div className="flex items-center space-x-2.5">
+                    <h1 
+                      className={`text-lg font-bold text-theme-primary ${isOwner ? 'cursor-pointer hover:bg-theme-tertiary px-2 py-1 rounded transition-colors' : ''}`}
+                      onClick={() => isOwner && setIsEditingTitle(true)}
+                      title={isOwner ? "Click to rename" : ""}
+                    >
+                      {currentTitle || 'Loading...'}
+                    </h1>
+                    {(() => {
+                      if (isOwner) {
+                        return (
+                          <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
+                            Owner
+                          </span>
+                        );
+                      }
+                      const roleObj = docOwner?.roles?.find((r: any) => String(r.userId) === String(user?._id));
+                      const role = roleObj ? roleObj.role : 'editor';
+                      if (role === 'editor') {
+                        return (
+                          <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
+                            Editor
+                          </span>
+                        );
+                      } else {
+                        return (
+                          <span className="rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
+                            Viewer
+                          </span>
+                        );
+                      }
+                    })()}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex items-center space-x-2">
+                 <div className="rounded bg-theme-accent p-1.5 shadow-lg shadow-blue-600/20">
+                    <FileText className="h-5 w-5 text-white" />
+                 </div>
+                 <h1 className="text-xl font-black tracking-tight text-theme-primary">OpSync</h1>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center space-x-3">
+            {type === 'editor' && id && (
+              <>
+                <UserPresence documentId={id} />
+                
+                <button 
+                  onClick={onChatToggle}
+                  title="Toggle Chat"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
+                >
+                  <MessageSquare className="h-5 w-5" />
+                  {unreadMessages && unreadMessages > 0 ? (
+                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-theme-secondary">
+                          {unreadMessages}
+                      </span>
+                  ) : null}
+                </button>
+
+                <button 
+                  onClick={onCommentsToggle}
+                  title="Toggle Comments"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
+                >
+                  <MessageCircle className="h-5 w-5" />
+                </button>
+
+                <button 
+                  onClick={onAIToggle}
+                  title="AI Assistant"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm cursor-pointer"
+                >
+                  <Sparkles className="h-5 w-5 text-purple-500 animate-pulse" />
+                </button>
+
+                {isOwner && (
+                  <button 
+                    onClick={() => setShowInviteModal(true)}
+                    title="Invite Collaborator"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-accent-light text-theme-accent hover:bg-theme-accent/20 transition-all border border-theme-accent/20 shadow-sm"
+                  >
+                    <UserPlus className="h-5 w-5" />
+                  </button>
+                )}
 
 
-            </>
-          )}
-          
-          <button 
-            onClick={toggleDarkMode}
-            title="Toggle Dark Mode"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
-          >
-            {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </button>
+              </>
+            )}
+            
+            <button 
+              onClick={toggleDarkMode}
+              title="Toggle Dark Mode"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
+            >
+              {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
 
-          {type === 'dashboard' && <NotificationBell />}
-          
-          <button 
-            onClick={logout} 
-            title="Logout"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-theme-secondary hover:text-red-500 hover:bg-red-500/10 transition-all"
-          >
-            <LogOut className="h-5 w-5" />
-          </button>
+            {type === 'dashboard' && <NotificationBell />}
+            
+            <button 
+              onClick={logout} 
+              title="Logout"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-theme-secondary hover:text-red-500 hover:bg-red-500/10 transition-all"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {showInviteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
@@ -411,6 +413,6 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

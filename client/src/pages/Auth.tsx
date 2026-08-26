@@ -28,52 +28,92 @@ export default function Auth() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-[#0f111a] transition-colors duration-300">
-      <div className="absolute top-6 right-6">
+    <div className={`flex min-h-screen items-center justify-center transition-colors duration-500 relative overflow-hidden ${
+      darkMode ? 'animated-mesh-bg-dark' : 'animated-mesh-bg-light'
+    }`}>
+      
+      {/* Dynamic Background Style Declarations */}
+      <style>{`
+        @keyframes gradientMove {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes formSlideUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animated-mesh-bg-dark {
+          background: radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
+                      radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
+                      radial-gradient(circle at 50% 50%, #0c0e17 0%, #07080d 100%);
+          background-size: 200% 200%;
+          animation: gradientMove 12s ease infinite;
+        }
+        .animated-mesh-bg-light {
+          background: radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 40%),
+                      radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.06) 0%, transparent 40%),
+                      radial-gradient(circle at 50% 50%, #fcfdfe 0%, #f3f4f8 100%);
+          background-size: 200% 200%;
+          animation: gradientMove 12s ease infinite;
+        }
+        .animate-form-transition {
+          animation: formSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+      `}</style>
+
+      {/* Dark/Light toggle */}
+      <div className="absolute top-6 right-6 z-10">
         <button
           onClick={toggleDarkMode}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1a1d2b] text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-[#2d3142] transition-all border border-gray-200 dark:border-[#2d3142] shadow-sm"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/75 dark:bg-[#161a29]/75 text-theme-secondary hover:bg-white dark:hover:bg-[#202538] transition-all border border-theme backdrop-blur shadow-md cursor-pointer"
         >
           {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </button>
       </div>
       
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl dark:bg-[#1a1d2b] dark:border dark:border-[#2d3142] transition-colors duration-300">
-        <div className="mb-8 flex items-center justify-center space-x-3">
-          <div className="rounded-xl bg-blue-600 p-2.5 shadow-lg shadow-blue-600/20">
+      {/* Glassmorphic Container Card */}
+      <div className="w-full max-w-md rounded-2xl bg-white/70 dark:bg-[#131622]/60 p-8 shadow-[0_24px_64px_rgba(0,0,0,0.12)] border border-gray-200/50 dark:border-white/10 backdrop-blur-xl transition-all duration-500 z-10 animate-form-transition">
+        
+        {/* Logo */}
+        <div className="mb-6 flex items-center justify-center space-x-3">
+          <div className="rounded-xl bg-purple-600 p-2.5 shadow-lg shadow-purple-600/25">
             <FileText className="h-6 w-6 text-white" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">OpSync</h1>
+          <h1 className="text-2xl font-black tracking-tight text-theme-primary">OpSync</h1>
         </div>
         
-        <h2 className="mb-6 text-center text-2xl font-bold text-gray-900 dark:text-white">
+        <h2 className="mb-6 text-center text-xl font-black uppercase tracking-wider text-theme-primary">
           {isLogin ? 'Welcome back' : 'Create your account'}
         </h2>
         
         {error && (
-          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-600 dark:bg-red-500/10 dark:text-red-400 border border-red-100 dark:border-red-500/20">
+          <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-red-500/10 dark:text-red-400 border border-red-100 dark:border-red-500/25">
             {error}
           </div>
         )}
         
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Dynamic Key Reset triggers form transition animation on login toggle */}
+        <form key={isLogin ? 'login' : 'signup'} onSubmit={handleSubmit} className="space-y-4.5 animate-form-transition">
           <div>
             <input
               type="text"
               placeholder="Username"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm transition-all focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none dark:bg-white/5 dark:border-[#2d3142] dark:text-white dark:focus:bg-white/10 dark:placeholder:text-gray-500"
+              className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              required
             />
           </div>
           {!isLogin && (
             <div>
               <input
                 type="email"
-                placeholder="Email"
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm transition-all focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none dark:bg-white/5 dark:border-[#2d3142] dark:text-white dark:focus:bg-white/10 dark:placeholder:text-gray-500"
+                placeholder="Email Address"
+                className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
           )}
@@ -81,26 +121,27 @@ export default function Auth() {
             <input
               type="password"
               placeholder="Password"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm transition-all focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none dark:bg-white/5 dark:border-[#2d3142] dark:text-white dark:focus:bg-white/10 dark:placeholder:text-gray-500"
+              className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
             />
           </div>
           <button 
             type="submit" 
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all"
+            className="w-full rounded-xl bg-purple-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-purple-600/20 hover:bg-purple-700 active:scale-[0.98] transition-all cursor-pointer"
           >
             {isLogin ? 'Sign In' : 'Create Account'}
           </button>
         </form>
         
-        <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-6 text-center text-xs font-bold uppercase tracking-wider text-theme-secondary">
           {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
           <button 
             onClick={() => { setIsLogin(!isLogin); setError(''); }} 
-            className="font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+            className="text-purple-500 hover:text-purple-600 hover:underline ml-1 transition-all cursor-pointer font-extrabold"
           >
-            {isLogin ? 'Sign up' : 'Sign in'}
+            {isLogin ? 'Sign Up' : 'Sign In'}
           </button>
         </p>
       </div>

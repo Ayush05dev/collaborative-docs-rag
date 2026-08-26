@@ -210,8 +210,8 @@ export default function EditorPage() {
         onAIToggle={toggleAI}
       />
       <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-hidden p-6 lg:p-8">
-          <div className="mx-auto h-full max-w-5xl overflow-hidden rounded-2xl bg-theme-secondary shadow-theme-lg border border-theme" key={`editor-${contentKey}`}>
+        <main className="flex-1 overflow-hidden p-6 lg:p-8 bg-theme-primary transition-all">
+          <div className="mx-auto h-full max-w-4xl overflow-hidden rounded-2xl bg-theme-secondary shadow-[0_24px_48px_rgba(0,0,0,0.12)] border border-theme" key={`editor-${contentKey}`}>
             <Editor 
               documentId={id!} 
               role={currentUserRole}
@@ -220,29 +220,38 @@ export default function EditorPage() {
           </div>
         </main>
         
-        {showChat && (
-            <ChatSidebar 
-                documentId={id!} 
-                onClose={() => setShowChat(false)} 
-            />
-        )}
+        {/* Slide-In Chat Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showChat ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <ChatSidebar 
+              documentId={id!} 
+              onClose={() => setShowChat(false)} 
+          />
+        </div>
 
-        {showComments && (
-            <CommentsSidebar 
-                documentId={id!} 
-                currentUserRole={currentUserRole}
-                activeSelection={activeSelection}
-                onCommentCreated={() => setActiveSelection('')}
-                onClose={() => setShowComments(false)} 
-            />
-        )}
+        {/* Slide-In Comments Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showComments ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <CommentsSidebar 
+              documentId={id!} 
+              currentUserRole={currentUserRole}
+              activeSelection={activeSelection}
+              onCommentCreated={() => setActiveSelection('')}
+              onClose={() => setShowComments(false)} 
+          />
+        </div>
 
-        {showAI && (
-            <AISidebar 
-                documentId={id!} 
-                onClose={() => setShowAI(false)} 
-            />
-        )}
+        {/* Slide-In AI Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showAI ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <AISidebar 
+              documentId={id!} 
+              onClose={() => setShowAI(false)} 
+          />
+        </div>
       </div>
     </div>
   );

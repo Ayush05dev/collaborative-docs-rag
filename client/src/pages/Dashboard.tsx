@@ -96,14 +96,14 @@ export default function Dashboard() {
       <Header type="dashboard" />
       
       <div className="mx-auto max-w-7xl px-8 py-12">
-        {/* Navigation Tabs */}
-        <div className="mb-10 flex border-b border-theme space-x-6">
+        {/* iOS-Style Pill Tab Bar Selector */}
+        <div className="mb-10 inline-flex rounded-xl bg-theme-tertiary p-1 border border-theme relative self-start">
           <button
             onClick={() => setActiveTab('docs')}
-            className={`pb-4 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer border-b-2 flex items-center space-x-1.5 ${
+            className={`rounded-lg px-5 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center space-x-2 cursor-pointer ${
               activeTab === 'docs'
-                ? 'border-theme-accent text-theme-accent'
-                : 'border-transparent text-theme-muted hover:text-theme-primary'
+                ? 'bg-theme-accent text-white shadow-md shadow-blue-500/20'
+                : 'text-theme-secondary hover:text-theme-primary'
             }`}
           >
             <FileText className="h-4 w-4" />
@@ -111,13 +111,13 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setActiveTab('ai')}
-            className={`pb-4 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer border-b-2 flex items-center space-x-1.5 ${
+            className={`rounded-lg px-5 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center space-x-2 cursor-pointer ${
               activeTab === 'ai'
-                ? 'border-theme-accent text-theme-accent'
-                : 'border-transparent text-theme-muted hover:text-theme-primary'
+                ? 'bg-theme-accent text-white shadow-md shadow-blue-500/20'
+                : 'text-theme-secondary hover:text-theme-primary'
             }`}
           >
-            <Sparkles className="h-4 w-4 text-purple-500 animate-pulse" />
+            <Sparkles className={`h-4 w-4 ${activeTab === 'ai' ? 'text-white' : 'text-purple-500 animate-pulse'}`} />
             <span>AI Assistant</span>
           </button>
         </div>
@@ -160,7 +160,7 @@ export default function Dashboard() {
             </div>
             
             {/* Section A: Owned Documents */}
-            <div className="mb-12">
+            <div className="mb-14">
               <h2 className="text-lg font-black uppercase tracking-wider text-theme-primary mb-6 flex items-center space-x-2">
                 <span>My Documents</span>
                 <span className="rounded-full bg-theme-tertiary px-2.5 py-0.5 text-xs font-bold text-theme-secondary">
@@ -171,7 +171,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
                 <div 
                   onClick={createDoc}
-                  className="flex h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-theme bg-theme-secondary/50 hover:border-theme-accent hover:bg-theme-tertiary transition-all group"
+                  className="flex h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-theme bg-theme-secondary/35 hover:border-theme-accent hover:bg-theme-tertiary transition-all group"
                 >
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-theme-accent-light text-theme-accent group-hover:bg-theme-accent/20 transition-all">
                       <Plus className="h-8 w-8" />
@@ -183,9 +183,9 @@ export default function Dashboard() {
                   <div 
                     key={doc._id}
                     onClick={() => navigate(`/editor/${doc._id}`)}
-                    className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary shadow-theme ring-1 border border-theme transition-all hover:shadow-theme-lg hover:ring-theme-accent"
+                    className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary border border-theme transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)] hover:border-theme-accent"
                   >
-                    <div className="flex-1 bg-theme-tertiary p-5 border-b border-theme overflow-hidden relative">
+                    <div className="flex-1 bg-theme-tertiary p-6 border-b border-theme overflow-hidden relative">
                       <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
                       {doc.previewText ? (
                           <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
@@ -198,25 +198,25 @@ export default function Dashboard() {
                       )}
                     </div>
 
-                    <div className="p-5 bg-theme-secondary">
-                      <div className="flex items-start justify-between mb-1">
-                          <h3 className="text-sm font-black text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase tracking-tight">
-                              {doc.title}
-                          </h3>
-                      </div>
-                      <div className="flex items-center justify-between text-[10px] text-theme-muted font-bold uppercase tracking-widest mt-2">
-                          <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
+                    <div className="p-5 bg-theme-secondary flex flex-col justify-between min-h-[90px]">
+                      <div>
+                        <div className="mb-2">
+                          <span className="rounded-full bg-purple-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
                             Owner
                           </span>
-                          <div className="flex items-center space-x-2">
-                              <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
-                              <button 
-                                  onClick={(e) => deleteDoc(doc._id, e)} 
-                                  className="rounded-lg p-1.5 text-theme-muted hover:bg-red-500/10 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100 animate-in fade-in"
-                              >
-                                  <Trash2 className="h-4 w-4" />
-                              </button>
-                          </div>
+                        </div>
+                        <h3 className="text-sm font-extrabold tracking-tight text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase">
+                            {doc.title}
+                        </h3>
+                      </div>
+                      <div className="flex items-center justify-between text-[9px] text-theme-muted font-bold uppercase tracking-widest mt-2">
+                          <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
+                          <button 
+                              onClick={(e) => deleteDoc(doc._id, e)} 
+                              className="rounded-lg p-1.5 text-theme-muted hover:bg-red-500/10 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100 animate-in fade-in"
+                          >
+                              <Trash2 className="h-4 w-4" />
+                          </button>
                       </div>
                     </div>
                   </div>
@@ -233,61 +233,63 @@ export default function Dashboard() {
                 </span>
               </h2>
 
-              {docs.filter(d => String(d.owner) !== String(user?._id)).length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-theme bg-theme-secondary/20 p-8 text-center text-sm text-theme-muted italic">
-                  No documents shared with you yet.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
-                  {docs.filter(d => String(d.owner) !== String(user?._id)).map(doc => {
-                    const roleObj = doc.roles?.find((r: any) => String(r.userId) === String(user?._id));
-                    const role = roleObj ? roleObj.role : 'editor';
+              <div className="rounded-3xl border border-dashed border-theme bg-theme-secondary/15 p-6 md:p-8">
+                {docs.filter(d => String(d.owner) !== String(user?._id)).length === 0 ? (
+                  <div className="py-8 text-center text-sm text-theme-muted italic">
+                    No documents shared with you yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
+                    {docs.filter(d => String(d.owner) !== String(user?._id)).map(doc => {
+                      const roleObj = doc.roles?.find((r: any) => String(r.userId) === String(user?._id));
+                      const role = roleObj ? roleObj.role : 'editor';
 
-                    return (
-                      <div 
-                        key={doc._id}
-                        onClick={() => navigate(`/editor/${doc._id}`)}
-                        className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary shadow-theme ring-1 border border-theme transition-all hover:shadow-theme-lg hover:ring-theme-accent"
-                      >
-                        <div className="flex-1 bg-theme-tertiary p-5 border-b border-theme overflow-hidden relative">
-                          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
-                          {doc.previewText ? (
-                              <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
-                                  {doc.previewText}
-                              </p>
-                          ) : (
-                              <div className="flex h-full items-center justify-center opacity-10">
-                                  <FileText className="h-20 w-20 text-theme-secondary" />
+                      return (
+                        <div 
+                          key={doc._id}
+                          onClick={() => navigate(`/editor/${doc._id}`)}
+                          className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary border border-theme transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(0,0,0,0.15)] hover:border-theme-accent"
+                        >
+                          <div className="flex-1 bg-theme-tertiary p-6 border-b border-theme overflow-hidden relative">
+                            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
+                            {doc.previewText ? (
+                                <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
+                                    {doc.previewText}
+                                </p>
+                            ) : (
+                                <div className="flex h-full items-center justify-center opacity-10">
+                                    <FileText className="h-20 w-20 text-theme-secondary" />
+                                </div>
+                            )}
+                          </div>
+
+                          <div className="p-5 bg-theme-secondary flex flex-col justify-between min-h-[90px]">
+                            <div>
+                              <div className="mb-2">
+                                {role === 'editor' ? (
+                                  <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
+                                    Editor
+                                  </span>
+                                ) : (
+                                  <span className="rounded-full bg-yellow-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
+                                    Viewer
+                                  </span>
+                                )}
                               </div>
-                          )}
-                        </div>
-
-                        <div className="p-5 bg-theme-secondary">
-                          <div className="flex items-start justify-between mb-1">
-                              <h3 className="text-sm font-black text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase tracking-tight">
+                              <h3 className="text-sm font-extrabold tracking-tight text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase">
                                   {doc.title}
                               </h3>
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] text-theme-muted font-bold uppercase tracking-widest mt-2">
-                              {role === 'editor' ? (
-                                <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
-                                  Editor
-                                </span>
-                              ) : (
-                                <span className="rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
-                                  Viewer
-                                </span>
-                              )}
-                              <div className="flex items-center space-x-2">
-                                  <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
-                              </div>
+                            </div>
+                            <div className="flex items-center justify-between text-[9px] text-theme-muted font-bold uppercase tracking-widest mt-2">
+                                <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </>
         )}

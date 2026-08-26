@@ -1,6 +1,5 @@
 const express = require('express');
 const multer = require('multer');
-const pdfParse = require('pdf-parse');
 const auth = require('../middleware/auth');
 const Document = require('../models/Document');
 const AIChatSession = require('../models/AIChatSession');
@@ -255,8 +254,16 @@ router.post('/chats/:sessionId/ask', auth, upload.single('file'), async (req, re
       } 
       // CASE B: PDF Hybrid RAG
       else if (file.mimetype === 'application/pdf') {
-        const parsedPdf = await pdfParse(file.buffer);
-        const pdfText = parsedPdf.text || '';
+        let pdfText = '';
+        try {
+          const { PDFParse } = require('pdf-parse');
+          // pdf-parse (v2.4.5) requires a Uint8Array, and throws an error if passed a Node.js Buffer directly
+          const parser = new PDFParse(new Uint8Array(file.buffer));
+          const parsedPdf = await parser.getText();
+          pdfText = parsedPdf.text || '';
+        } catch (parseErr) {
+          console.error('[PDF_PARSE_ERROR]: Failed to extract text from PDF buffer:', parseErr.message || parseErr);
+        }
         
         if (pdfText.trim()) {
           // If PDF is short (under 4,000 characters), send it all directly
@@ -266,22 +273,33 @@ router.post('/chats/:sessionId/ask', auth, upload.single('file'), async (req, re
           // If PDF is large, run in-memory cosine-similarity chunk filters
           else {
             const pdfChunks = chunkText(pdfText, 250, 25);
-            const chunkEmbeddings = [];
             
-            for (const chunk of pdfChunks) {
-              const emb = await getEmbedding(chunk);
-              chunkEmbeddings.push({ chunk, embedding: emb });
+            // Heuristic check for generic summarization queries (where semantic search fails)
+            const genericTerms = ['summary', 'summarize', 'about', 'analyse', 'analysis', 'what does', 'explain this', 'overview', 'tells', 'says'];
+            const isGenericQuery = genericTerms.some(term => question.toLowerCase().includes(term));
+            
+            let topScoredChunks = [];
+            if (isGenericQuery) {
+              console.log(`[PDF_SUMMARIZATION_HEURISTIC]: Generic query detected ("${question}"). Directly feeding first 4 introductory chunks of PDF.`);
+              topScoredChunks = pdfChunks.slice(0, 4);
+            } else {
+              console.log('[PDF_RAG]: Specific query detected. Running in-memory cosine similarity.');
+              const chunkEmbeddings = [];
+              for (const chunk of pdfChunks) {
+                const emb = await getEmbedding(chunk);
+                chunkEmbeddings.push({ chunk, embedding: emb });
+              }
+
+              const scoredChunks = chunkEmbeddings.map(item => ({
+                chunk: item.chunk,
+                score: cosineSimilarity(queryVector, item.embedding)
+              }));
+
+              topScoredChunks = scoredChunks
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 3)
+                .map(item => item.chunk);
             }
-
-            const scoredChunks = chunkEmbeddings.map(item => ({
-              chunk: item.chunk,
-              score: cosineSimilarity(queryVector, item.embedding)
-            }));
-
-            const topScoredChunks = scoredChunks
-              .sort((a, b) => b.score - a.score)
-              .slice(0, 3)
-              .map(item => item.chunk);
 
             contextText += `\n\n=== Attached PDF Context Chunks (Title: ${file.originalname}) ===\n` + topScoredChunks.join('\n\n');
           }
@@ -321,6 +339,7 @@ Follow these rules:
 3. If the provided context does not contain the answer, explicitly state: "I cannot find this information in your documents, but here is a general answer based on my knowledge: " and then answer their question accurately using your general knowledge.
 4. Keep the recent conversation history in mind to answer follow-up questions contextually.
 5. Use the "Available Workspace Documents List" to accurately answer metadata questions about the documents (like how many documents exist, their titles, or list of files).
+6. If the user has attached a file or PDF (where context blocks contain "Attached PDF Context" or "Attached PDF Context Chunks"), prioritize answering the question using that attached file's content first, before looking at other workspace documents context.
 
 ---
 Available Workspace Documents List:
