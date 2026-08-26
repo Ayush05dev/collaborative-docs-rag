@@ -7,9 +7,17 @@ const router = express.Router();
 
 router.get('/', auth, async (req, res) => {
   try {
+    const { page = 1, limit = 20 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
     const docs = await Document.find({ 
       $or: [{ owner: req.user._id }, { collaborators: req.user._id }] 
-    }).sort({ updatedAt: -1 });
+    })
+    .select('-content') // Project out heavy editor content for lists
+    .sort({ updatedAt: -1 })
+    .skip(skip)
+    .limit(parseInt(limit));
+    
     res.json(docs);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -31,6 +39,15 @@ router.get('/:id', auth, async (req, res) => {
   try {
     const doc = await Document.findById(req.params.id).populate('collaborators', 'username email');
     if (!doc) return res.status(404).json({ error: 'Document not found' });
+    
+    // Strict RBAC: Check if current user is owner or collaborator
+    const isOwner = String(doc.owner) === String(req.user._id);
+    const isCollaborator = doc.collaborators.some(c => String(c._id) === String(req.user._id));
+    
+    if (!isOwner && !isCollaborator) {
+      return res.status(403).json({ error: 'Unauthorized: You do not have access to this document.' });
+    }
+    
     res.json({ doc });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -40,6 +57,18 @@ router.get('/:id', auth, async (req, res) => {
 router.put('/:id/content', auth, async (req, res) => {
   try {
     const { content } = req.body;
+
+    const doc = await Document.findById(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Document not found' });
+
+    // Strict RBAC: Check if current user has editor or owner permission
+    const isOwner = String(doc.owner) === String(req.user._id);
+    const userRoleObj = doc.roles ? doc.roles.find(r => String(r.userId) === String(req.user._id)) : null;
+    const role = isOwner ? 'owner' : (userRoleObj ? userRoleObj.role : null);
+
+    if (role !== 'owner' && role !== 'editor') {
+      return res.status(403).json({ error: 'Unauthorized: You only have view permissions for this document.' });
+    }
     
     // Extract a plain text preview from the JSON blocks
     let previewText = '';
@@ -59,12 +88,10 @@ router.put('/:id/content', auth, async (req, res) => {
         console.error('Failed to parse preview content');
     }
 
-    const doc = await Document.findOneAndUpdate(
-      { _id: req.params.id, $or: [{ owner: req.user._id }, { collaborators: req.user._id }] },
-      { content, previewText },
-      { new: true }
-    );
-    if (!doc) return res.status(404).json({ error: 'Document not found or unauthorized' });
+    doc.content = content;
+    doc.previewText = previewText;
+    await doc.save();
+    
     res.json(doc);
   } catch (error) {
     res.status(500).json({ error: error.message });
