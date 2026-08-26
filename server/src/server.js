@@ -8,7 +8,6 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const docsRoutes = require('./routes/docs');
 const inviteRoutes = require('./routes/invites');
-const snapshotRoutes = require('./routes/snapshots');
 const socketHandler = require('./sockets/socketHandler');
 
 const app = express();
@@ -20,7 +19,6 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/docs', docsRoutes);
 app.use('/api/invites', inviteRoutes);
-app.use('/api/docs', snapshotRoutes);
 
 const io = new Server(server, {
   cors: {

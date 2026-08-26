@@ -13,7 +13,6 @@ interface EditorProps {
   documentId: string;
   role?: string;
   initialContent?: string;
-  onSave?: () => void;
 }
 
 function getUserColor(id: string) {
@@ -25,7 +24,7 @@ function getUserColor(id: string) {
   return COLORS[Math.abs(hash) % COLORS.length];
 }
 
-export default function Editor({ documentId, role, initialContent, onSave }: EditorProps) {
+export default function Editor({ documentId, role, initialContent }: EditorProps) {
   const { user, token, darkMode } = useStore();
   const socket = getSocket();
 
@@ -61,11 +60,10 @@ export default function Editor({ documentId, role, initialContent, onSave }: Edi
         { content },
         { headers: { Authorization: `Bearer ${token}` }}
       );
-      onSave?.();
     } catch (err) { 
       console.error('Save failed');
     }
-  }, [token, documentId, editor.topLevelBlocks, onSave]);
+  }, [token, documentId, editor.topLevelBlocks]);
 
   useEffect(() => {
     if (!socket || !token || contentLoaded) return;

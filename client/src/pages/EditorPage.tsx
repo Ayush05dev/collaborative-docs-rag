@@ -6,7 +6,6 @@ import { initSocket, disconnectSocket } from '../socket';
 import Editor from '../components/Editor';
 import Header from '../components/Header';
 import ChatSidebar from '../components/ChatSidebar';
-import VersionHistory from '../components/VersionHistory';
 
 interface ContentRestoredEvent {
   content: string;
@@ -20,7 +19,6 @@ export default function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const [doc, setDoc] = useState<any>(null);
   const [showChat, setShowChat] = useState(false);
-  const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [contentKey, setContentKey] = useState(0);
   const [restoredContent, setRestoredContent] = useState<string | null>(null);
   const showChatRef = useRef(showChat);
@@ -37,19 +35,6 @@ export default function EditorPage() {
     setRestoredContent(data.content);
     setContentKey(prev => prev + 1);
   }, []);
-
-  const createSnapshot = useCallback(async () => {
-    if (!id || !token) return;
-    
-    try {
-      await axios.post(`http://localhost:5000/api/docs/${id}/snapshots`,
-        { description: 'Session snapshot' },
-        { headers: { Authorization: `Bearer ${token}` }}
-      );
-    } catch (err) {
-      console.error('Failed to create snapshot:', err);
-    }
-  }, [id, token]);
 
   useEffect(() => {
     if (!id || !token || !user) return;
@@ -127,7 +112,6 @@ export default function EditorPage() {
     socket.on('invitation_responded', () => {
         fetchCollabs();
     });
-    socket.on('content_restored', handleContentRestored);
 
     return () => {
       socket.off('title_updated', onTitleUpdated);
@@ -135,7 +119,6 @@ export default function EditorPage() {
       socket.off('collaborator_removed', onCollaboratorRemoved);
       socket.off('invitation_responded');
       socket.off('receive_message', onMessage);
-      socket.off('content_restored', handleContentRestored);
       socket.emit('leave_document');
       disconnectSocket();
     };
@@ -151,11 +134,6 @@ export default function EditorPage() {
       setShowChat(!showChat);
   };
 
-  const handleRestore = () => {
-    setShowVersionHistory(false);
-    setContentKey(prev => prev + 1);
-  };
-
   return (
     <div className="flex h-screen flex-col bg-theme-primary overflow-hidden transition-colors duration-300">
       <Header 
@@ -167,8 +145,6 @@ export default function EditorPage() {
         onTitleChange={(newTitle) => setDoc({ ...doc, title: newTitle })}
         onCollaboratorsChange={(updatedDoc: any) => setDoc({ ...doc, collaborators: updatedDoc.collaborators, roles: updatedDoc.roles })}
         onChatToggle={toggleChat}
-        onVersionHistoryToggle={() => setShowVersionHistory(true)}
-        showVersionHistory={isOwner}
       />
       <div className="flex flex-1 overflow-hidden">
         <main className="flex-1 overflow-hidden p-6 lg:p-8">
@@ -177,7 +153,6 @@ export default function EditorPage() {
               documentId={id!} 
               role={currentUserRole}
               initialContent={restoredContent || undefined}
-              onSave={createSnapshot}
             />
           </div>
         </main>
@@ -189,15 +164,6 @@ export default function EditorPage() {
             />
         )}
       </div>
-
-      {showVersionHistory && (
-        <VersionHistory
-          documentId={id!}
-          isOwner={isOwner}
-          onClose={() => setShowVersionHistory(false)}
-          onRestore={handleRestore}
-        />
-      )}
     </div>
   );
 }
