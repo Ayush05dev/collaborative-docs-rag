@@ -12,13 +12,15 @@ interface Document {
   title: string;
   previewText?: string;
   updatedAt: string;
+  owner: string;
+  roles?: { userId: string; role: 'editor' | 'viewer' }[];
 }
 
 export default function Dashboard() {
   const [docs, setDocs] = useState<Document[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'docs' | 'ai'>('docs');
-  const { token } = useStore();
+  const { token, user } = useStore();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -126,7 +128,7 @@ export default function Dashboard() {
           <>
             <div className="mb-10 flex items-center justify-between">
               <div>
-                <h1 className="text-4xl font-black tracking-tight text-theme-primary">My Documents</h1>
+                <h1 className="text-4xl font-black tracking-tight text-theme-primary">Workspace Documents</h1>
                 <p className="mt-1 text-sm text-theme-secondary font-medium">Manage and collaborate on your workspace</p>
               </div>
               <button 
@@ -157,57 +159,135 @@ export default function Dashboard() {
               )}
             </div>
             
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
-              <div 
-                onClick={createDoc}
-                className="flex h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-theme bg-theme-secondary/50 hover:border-theme-accent hover:bg-theme-tertiary transition-all group"
-              >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-theme-accent-light text-theme-accent group-hover:bg-theme-accent/20 transition-all">
-                    <Plus className="h-8 w-8" />
-                </div>
-                <span className="text-sm font-bold text-theme-secondary group-hover:text-theme-accent transition-colors">Start New Document</span>
-              </div>
-              
-              {docs.map(doc => (
-                <div 
-                  key={doc._id}
-                  onClick={() => navigate(`/editor/${doc._id}`)}
-                  className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary shadow-theme ring-1 border border-theme transition-all hover:shadow-theme-lg hover:ring-theme-accent"
-                >
-                  <div className="flex-1 bg-theme-tertiary p-5 border-b border-theme overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
-                    {doc.previewText ? (
-                        <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
-                            {doc.previewText}
-                        </p>
-                    ) : (
-                        <div className="flex h-full items-center justify-center opacity-10">
-                            <FileText className="h-20 w-20 text-theme-secondary" />
-                        </div>
-                    )}
-                  </div>
+            {/* Section A: Owned Documents */}
+            <div className="mb-12">
+              <h2 className="text-lg font-black uppercase tracking-wider text-theme-primary mb-6 flex items-center space-x-2">
+                <span>My Documents</span>
+                <span className="rounded-full bg-theme-tertiary px-2.5 py-0.5 text-xs font-bold text-theme-secondary">
+                  {docs.filter(d => String(d.owner) === String(user?._id)).length}
+                </span>
+              </h2>
 
-                  <div className="p-5 bg-theme-secondary">
-                    <div className="flex items-start justify-between mb-1">
-                        <h3 className="text-sm font-black text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase tracking-tight">
-                            {doc.title}
-                        </h3>
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
+                <div 
+                  onClick={createDoc}
+                  className="flex h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-theme bg-theme-secondary/50 hover:border-theme-accent hover:bg-theme-tertiary transition-all group"
+                >
+                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-theme-accent-light text-theme-accent group-hover:bg-theme-accent/20 transition-all">
+                      <Plus className="h-8 w-8" />
+                  </div>
+                  <span className="text-sm font-bold text-theme-secondary group-hover:text-theme-accent transition-colors">Start New Document</span>
+                </div>
+                
+                {docs.filter(d => String(d.owner) === String(user?._id)).map(doc => (
+                  <div 
+                    key={doc._id}
+                    onClick={() => navigate(`/editor/${doc._id}`)}
+                    className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary shadow-theme ring-1 border border-theme transition-all hover:shadow-theme-lg hover:ring-theme-accent"
+                  >
+                    <div className="flex-1 bg-theme-tertiary p-5 border-b border-theme overflow-hidden relative">
+                      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
+                      {doc.previewText ? (
+                          <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
+                              {doc.previewText}
+                          </p>
+                      ) : (
+                          <div className="flex h-full items-center justify-center opacity-10">
+                              <FileText className="h-20 w-20 text-theme-secondary" />
+                          </div>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-theme-muted font-bold uppercase tracking-widest">
-                        <div className="flex items-center space-x-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-theme-accent" />
-                            <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
-                        </div>
-                        <button 
-                            onClick={(e) => deleteDoc(doc._id, e)} 
-                            className="rounded-lg p-1.5 text-theme-muted hover:bg-red-500/10 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
-                        >
-                            <Trash2 className="h-4 w-4" />
-                        </button>
+
+                    <div className="p-5 bg-theme-secondary">
+                      <div className="flex items-start justify-between mb-1">
+                          <h3 className="text-sm font-black text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase tracking-tight">
+                              {doc.title}
+                          </h3>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-theme-muted font-bold uppercase tracking-widest mt-2">
+                          <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
+                            Owner
+                          </span>
+                          <div className="flex items-center space-x-2">
+                              <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
+                              <button 
+                                  onClick={(e) => deleteDoc(doc._id, e)} 
+                                  className="rounded-lg p-1.5 text-theme-muted hover:bg-red-500/10 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100 animate-in fade-in"
+                              >
+                                  <Trash2 className="h-4 w-4" />
+                              </button>
+                          </div>
+                      </div>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Section B: Shared Documents */}
+            <div className="mb-12">
+              <h2 className="text-lg font-black uppercase tracking-wider text-theme-primary mb-6 flex items-center space-x-2">
+                <span>Shared with Me</span>
+                <span className="rounded-full bg-theme-tertiary px-2.5 py-0.5 text-xs font-bold text-theme-secondary">
+                  {docs.filter(d => String(d.owner) !== String(user?._id)).length}
+                </span>
+              </h2>
+
+              {docs.filter(d => String(d.owner) !== String(user?._id)).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-theme bg-theme-secondary/20 p-8 text-center text-sm text-theme-muted italic">
+                  No documents shared with you yet.
                 </div>
-              ))}
+              ) : (
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-4">
+                  {docs.filter(d => String(d.owner) !== String(user?._id)).map(doc => {
+                    const roleObj = doc.roles?.find((r: any) => String(r.userId) === String(user?._id));
+                    const role = roleObj ? roleObj.role : 'editor';
+
+                    return (
+                      <div 
+                        key={doc._id}
+                        onClick={() => navigate(`/editor/${doc._id}`)}
+                        className="group relative flex h-64 cursor-pointer flex-col overflow-hidden rounded-2xl bg-theme-secondary shadow-theme ring-1 border border-theme transition-all hover:shadow-theme-lg hover:ring-theme-accent"
+                      >
+                        <div className="flex-1 bg-theme-tertiary p-5 border-b border-theme overflow-hidden relative">
+                          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-theme-secondary/20 pointer-events-none" />
+                          {doc.previewText ? (
+                              <p className="text-[11px] leading-relaxed text-theme-muted font-mono line-clamp-[9] break-words">
+                                  {doc.previewText}
+                              </p>
+                          ) : (
+                              <div className="flex h-full items-center justify-center opacity-10">
+                                  <FileText className="h-20 w-20 text-theme-secondary" />
+                              </div>
+                          )}
+                        </div>
+
+                        <div className="p-5 bg-theme-secondary">
+                          <div className="flex items-start justify-between mb-1">
+                              <h3 className="text-sm font-black text-theme-primary line-clamp-1 group-hover:text-theme-accent transition-colors uppercase tracking-tight">
+                                  {doc.title}
+                              </h3>
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-theme-muted font-bold uppercase tracking-widest mt-2">
+                              {role === 'editor' ? (
+                                <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
+                                  Editor
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
+                                  Viewer
+                                </span>
+                              )}
+                              <div className="flex items-center space-x-2">
+                                  <span>{new Date(doc.updatedAt).toLocaleDateString()}</span>
+                              </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </>
         )}

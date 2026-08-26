@@ -157,13 +157,39 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                   autoFocus
                 />
               ) : (
-                <h1 
-                  className={`text-lg font-bold text-theme-primary ${isOwner ? 'cursor-pointer hover:bg-theme-tertiary px-2 py-1 rounded transition-colors' : ''}`}
-                  onClick={() => isOwner && setIsEditingTitle(true)}
-                  title={isOwner ? "Click to rename" : ""}
-                >
-                  {currentTitle || 'Loading...'}
-                </h1>
+                <div className="flex items-center space-x-2.5">
+                  <h1 
+                    className={`text-lg font-bold text-theme-primary ${isOwner ? 'cursor-pointer hover:bg-theme-tertiary px-2 py-1 rounded transition-colors' : ''}`}
+                    onClick={() => isOwner && setIsEditingTitle(true)}
+                    title={isOwner ? "Click to rename" : ""}
+                  >
+                    {currentTitle || 'Loading...'}
+                  </h1>
+                  {(() => {
+                    if (isOwner) {
+                      return (
+                        <span className="rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-purple-400 border border-purple-500/20">
+                          Owner
+                        </span>
+                      );
+                    }
+                    const roleObj = docOwner?.roles?.find((r: any) => String(r.userId) === String(user?._id));
+                    const role = roleObj ? roleObj.role : 'editor';
+                    if (role === 'editor') {
+                      return (
+                        <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-blue-400 border border-blue-500/20">
+                          Editor
+                        </span>
+                      );
+                    } else {
+                      return (
+                        <span className="rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-yellow-400 border border-yellow-500/20">
+                          Viewer
+                        </span>
+                      );
+                    }
+                  })()}
+                </div>
               )}
             </>
           ) : (
@@ -274,8 +300,8 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                         onChange={(e) => setInviteRole(e.target.value as any)}
                         className="rounded-xl border border-theme bg-theme-tertiary px-3 py-2 text-sm outline-none focus:bg-theme-secondary text-theme-primary"
                     >
-                        <option value="editor">Editor</option>
-                        <option value="viewer">Viewer</option>
+                        <option value="editor" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>Editor</option>
+                        <option value="viewer" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>Viewer</option>
                     </select>
                     <button 
                       type="submit"
@@ -305,8 +331,8 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                         })),
                         ...invitations.filter(i => i.status !== 'accepted').map(i => ({ 
                             _id: i._id, 
-                            username: i.inviteeId.username,
-                            email: i.inviteeId.email,
+                            username: i.inviteeId ? i.inviteeId.username : i.email,
+                            email: i.inviteeId ? i.inviteeId.email : i.email,
                             isInvite: true, 
                             displayStatus: i.status.toUpperCase(),
                             role: i.role
@@ -338,8 +364,8 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                                         onChange={(e) => updateCollaboratorRole(item._id, e.target.value)}
                                         className="rounded-lg border border-theme bg-theme-secondary px-2 py-1 text-xs font-bold outline-none focus:ring-2 focus:ring-theme-accent/20 text-theme-primary"
                                     >
-                                        <option value="editor">Editor</option>
-                                        <option value="viewer">Viewer</option>
+                                        <option value="editor" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>Editor</option>
+                                        <option value="viewer" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>Viewer</option>
                                     </select>
                                 ) : (
                                     <span className="text-[10px] font-bold uppercase text-theme-muted">{currentRole}</span>

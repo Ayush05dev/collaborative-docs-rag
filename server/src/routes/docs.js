@@ -241,7 +241,6 @@ router.delete('/:id', auth, async (req, res) => {
 
     await require('../models/Operation').deleteMany({ documentId: req.params.id });
     await require('../models/Message').deleteMany({ documentId: req.params.id });
-    await require('../models/DocumentSnapshot').deleteMany({ documentId: req.params.id });
     await require('../models/Comment').deleteMany({ documentId: req.params.id });
     await require('../models/AIChatSession').deleteMany({ documentId: req.params.id });
     res.json({ message: 'Document deleted' });

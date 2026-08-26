@@ -69,6 +69,7 @@ module.exports = (io) => {
 
   io.on('connection', (socket) => {
     console.log(`User connected: ${socket.user.username}`);
+    socket.join(`user:${socket.user._id.toString()}`);
 
     socket.on('join_document', async (documentId) => {
       socket.join(documentId);

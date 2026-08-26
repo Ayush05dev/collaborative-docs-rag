@@ -10,6 +10,13 @@ router.post('/signup', async (req, res) => {
     const user = new User({ username, email, password });
     await user.save();
     
+    // Link any pending invitations matching this email to the new user ID
+    const Invitation = require('../models/Invitation');
+    await Invitation.updateMany(
+      { email: email.trim().toLowerCase() },
+      { inviteeId: user._id }
+    );
+
     const token = jwt.sign({ _id: user._id, username: user.username, email: user.email }, process.env.JWT_SECRET || 'secret');
     res.status(201).json({ token, user: { _id: user._id, username: user.username, email: user.email } });
   } catch (error) {
