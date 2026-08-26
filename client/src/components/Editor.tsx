@@ -37,6 +37,22 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   const yBlocks = yDoc.getXmlFragment('blocks');
   const awareness = useMemo(() => new awarenessProtocol.Awareness(yDoc), [yDoc]);
 
+  const uploadFile = async (file: File) => {
+    if (!token) throw new Error('Not authenticated');
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('documentId', documentId);
+
+    const res = await axios.post('http://localhost:5000/api/assets/upload', formData, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return res.data.url;
+  };
+
   const editor = useCreateBlockNote({
     collaboration: {
       fragment: yBlocks,
@@ -46,6 +62,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
       },
       provider: { awareness } as any,
     },
+    uploadFile,
   });
 
   const saveToDB = useCallback(async () => {
