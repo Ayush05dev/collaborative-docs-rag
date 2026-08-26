@@ -85,30 +85,38 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   useEffect(() => {
     if (!socket || !token || contentLoaded) return;
 
-    const loadContent = async () => {
-      try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${documentId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const contentToLoad = initialContent || res.data.doc.content;
-        if (contentToLoad) {
-          try {
-            const content = JSON.parse(contentToLoad);
-            editor.replaceBlocks(editor.topLevelBlocks, content);
-            lastSavedContentRef.current = JSON.stringify(content);
-          } catch (e) { 
-            console.error('Failed to parse content'); 
+    const handleJoinedDocument = async ({ numUsers }: { numUsers: number }) => {
+      const isFirst = numUsers <= 1;
+
+      if (isFirst) {
+        try {
+          const res = await axios.get(`http://localhost:5000/api/docs/${documentId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const contentToLoad = initialContent || res.data.doc.content;
+          if (contentToLoad) {
+            try {
+              const content = JSON.parse(contentToLoad);
+              editor.replaceBlocks(editor.topLevelBlocks, content);
+              lastSavedContentRef.current = JSON.stringify(content);
+            } catch (e) { 
+              console.error('Failed to parse content'); 
+            }
           }
+        } catch (err) { 
+          console.error('Fetch error'); 
         }
-        setContentLoaded(true);
-      } catch (err) { 
-        console.error('Fetch error'); 
-        setContentLoaded(true);
       }
+      setContentLoaded(true);
     };
 
-    loadContent();
-  }, [socket, token, documentId, initialContent, editor]);
+    socket.on('joined_document', handleJoinedDocument);
+    socket.emit('join_document', documentId);
+
+    return () => {
+      socket.off('joined_document', handleJoinedDocument);
+    };
+  }, [socket, token, documentId, initialContent, editor, contentLoaded]);
 
   useEffect(() => {
     if (!socket || !token || !contentLoaded) return;
@@ -127,6 +135,14 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
         awarenessProtocol.applyAwarenessUpdate(awareness, new Uint8Array(update), 'remote');
     };
     socket.on('awareness_update', onAwarenessUpdate);
+
+    // Listen to local document updates and broadcast to peers
+    const onLocalYUpdate = (update: Uint8Array, origin: any) => {
+      if (origin !== 'remote' && origin !== 'initial') {
+        socket.emit('yjs_update', update);
+      }
+    };
+    yDoc.on('update', onLocalYUpdate);
 
     awareness.on('update', ({ added, updated, removed }: any, origin: any) => {
         if (origin !== 'remote') {
@@ -151,6 +167,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
       socket.off('awareness_update', onAwarenessUpdate);
       socket.off('request_initial_state');
       socket.off('receive_initial_state');
+      yDoc.off('update', onLocalYUpdate);
     };
   }, [socket, yDoc, awareness, token, contentLoaded, saveToDB, user]);
 

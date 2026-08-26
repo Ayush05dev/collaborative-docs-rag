@@ -86,6 +86,11 @@ module.exports = (io) => {
       io.to(documentId).emit('presence_update', presenceList);
       socket.broadcast.to(documentId).emit('user_joined', socket.user.username);
 
+      // Get count of users in the room to help client decide if they are the first user
+      const clients = io.sockets.adapter.rooms.get(documentId);
+      const numUsers = clients ? clients.size : 0;
+      socket.emit('joined_document', { numUsers });
+
       // Request initial Yjs state from another user in the same room
       socket.to(documentId).emit('request_initial_state', { socketId: socket.id });
     });
