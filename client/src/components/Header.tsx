@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore';
 import { ArrowLeft, UserPlus, LogOut, FileText, X, Trash2, MessageSquare, MessageCircle, Sparkles, Sun, Moon } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import UserPresence from './UserPresence';
+import { getSocket } from '../socket';
 import axios from 'axios';
 
 interface HeaderProps {
@@ -53,6 +54,22 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
         fetchInvitations();
     }
   }, [showInviteModal, id, token]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    const handleInviteResponded = () => {
+      if (showInviteModal) {
+        fetchInvitations();
+      }
+    };
+
+    socket.on('invitation_responded', handleInviteResponded);
+    return () => {
+      socket.off('invitation_responded', handleInviteResponded);
+    };
+  }, [id, token, showInviteModal]);
 
   const isOwner = user && docOwner && (
     (typeof docOwner === 'string' && docOwner === user._id) ||
@@ -134,6 +151,15 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
     } catch (err) {
       console.error('Failed to remove collaborator:', err);
     }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await axios.post('http://localhost:5000/api/auth/logout');
+    } catch (err) {
+      console.error('Backend logout failed:', err);
+    }
+    logout();
   };
 
   return (
@@ -262,7 +288,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
             {type === 'dashboard' && <NotificationBell />}
             
             <button 
-              onClick={logout} 
+              onClick={handleLogout} 
               title="Logout"
               className="flex h-10 w-10 items-center justify-center rounded-full text-theme-secondary hover:text-red-500 hover:bg-red-500/10 transition-all"
             >
@@ -331,7 +357,14 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                             isInvite: false, 
                             displayStatus: 'ACCEPTED'
                         })),
-                        ...invitations.filter(i => i.status !== 'accepted').map(i => ({ 
+                        ...invitations.filter(i => {
+                            if (i.status === 'accepted') return false;
+                            const inviteEmail = i.inviteeId ? i.inviteeId.email : i.email;
+                            const isAlreadyCollab = (docCollaborators || []).some(
+                                c => c.email?.toLowerCase() === inviteEmail?.toLowerCase()
+                            );
+                            return !isAlreadyCollab;
+                        }).map(i => ({ 
                             _id: i._id, 
                             username: i.inviteeId ? i.inviteeId.username : i.email,
                             email: i.inviteeId ? i.inviteeId.email : i.email,

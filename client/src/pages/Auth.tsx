@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useStore } from '../store/useStore';
@@ -6,21 +6,85 @@ import { FileText, Moon, Sun } from 'lucide-react';
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
-  const [username, setUsername] = useState('');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const navigate = useNavigate();
   const setAuth = useStore((state) => state.setAuth);
   const { darkMode, toggleDarkMode } = useStore();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLoginSuccess = async (response: any) => {
     try {
-      const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup';
-      const res = await axios.post(`http://localhost:5000${endpoint}`, { username, email, password });
+      setError('');
+      setSuccessMessage('');
+      const res = await axios.post('http://localhost:5000/api/auth/google', {
+        credential: response.credential
+      });
       setAuth(res.data.user, res.data.token);
       navigate('/');
+    } catch (err: any) {
+      console.error('Google Sign-In failed:', err);
+      setError(err.response?.data?.error || 'Google Sign-In failed. Please try again.');
+    }
+  };
+
+  useEffect(() => {
+    const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+    if (!googleClientId) {
+      console.warn('VITE_GOOGLE_CLIENT_ID is not configured. Google Sign-In button will be hidden.');
+      return;
+    }
+
+    const initializeGoogle = () => {
+      const google = (window as any).google;
+      if (google) {
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: handleGoogleLoginSuccess
+        });
+        
+        google.accounts.id.renderButton(
+          document.getElementById('google-signin-button'),
+          { theme: 'outline', size: 'large', width: '100%' }
+        );
+      }
+    };
+
+    const interval = setInterval(() => {
+      const google = (window as any).google;
+      if (google) {
+        initializeGoogle();
+        clearInterval(interval);
+      }
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+    try {
+      const endpoint = isLogin ? '/api/auth/login' : '/api/auth/signup';
+      const payload = isLogin 
+        ? { email, password } 
+        : { username: name, email, password };
+
+      const res = await axios.post(`http://localhost:5000${endpoint}`, payload);
+      
+      if (isLogin) {
+        setAuth(res.data.user, res.data.token);
+        navigate('/');
+      } else {
+        setSuccessMessage(res.data.message || 'Registration successful! Please check your email to verify your account.');
+        setIsLogin(true);
+        setName('');
+        setPassword('');
+        setEmail('');
+      }
     } catch (err: any) {
       console.error('Auth error details:', err.response?.data || err.message);
       setError(err.response?.data?.error || err.message || 'Authentication failed');
@@ -92,20 +156,16 @@ export default function Auth() {
             {error}
           </div>
         )}
+
+        {successMessage && (
+          <div className="mb-4 rounded-xl bg-green-50 px-4 py-3 text-xs font-semibold text-green-600 dark:bg-green-500/10 dark:text-green-400 border border-green-100 dark:border-green-500/25">
+            {successMessage}
+          </div>
+        )}
         
         {/* Dynamic Key Reset triggers form transition animation on login toggle */}
         <form key={isLogin ? 'login' : 'signup'} onSubmit={handleSubmit} className="space-y-4.5 animate-form-transition">
-          <div>
-            <input
-              type="text"
-              placeholder="Username"
-              className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </div>
-          {!isLogin && (
+          {isLogin ? (
             <div>
               <input
                 type="email"
@@ -116,6 +176,29 @@ export default function Auth() {
                 required
               />
             </div>
+          ) : (
+            <>
+              <div>
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <input
+                  type="email"
+                  placeholder="Email Address"
+                  className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm transition-all focus:bg-theme-secondary focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none text-theme-primary placeholder:text-theme-muted"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+            </>
           )}
           <div>
             <input
@@ -134,11 +217,23 @@ export default function Auth() {
             {isLogin ? 'Sign In' : 'Create Account'}
           </button>
         </form>
+
+        {/* Divider */}
+        <div className="my-6 flex items-center justify-between">
+          <span className="w-1/5 border-b border-theme"></span>
+          <span className="text-[10px] font-black uppercase tracking-widest text-theme-muted">or continue with</span>
+          <span className="w-1/5 border-b border-theme"></span>
+        </div>
+
+        {/* Google OAuth Login Button */}
+        <div className="flex justify-center w-full min-h-[40px]">
+          <div id="google-signin-button" className="w-full flex justify-center"></div>
+        </div>
         
         <p className="mt-6 text-center text-xs font-bold uppercase tracking-wider text-theme-secondary">
           {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
           <button 
-            onClick={() => { setIsLogin(!isLogin); setError(''); }} 
+            onClick={() => { setIsLogin(!isLogin); setError(''); setSuccessMessage(''); }} 
             className="text-purple-500 hover:text-purple-600 hover:underline ml-1 transition-all cursor-pointer font-extrabold"
           >
             {isLogin ? 'Sign Up' : 'Sign In'}

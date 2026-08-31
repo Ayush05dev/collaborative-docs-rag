@@ -31,6 +31,7 @@ export default function GlobalAIPage() {
   const { token } = useStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isInitializingRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -55,8 +56,12 @@ export default function GlobalAIPage() {
           setActiveSessionId(chatSessions[0]._id);
         }
       } else {
-        // Automatically create a default global chat if none exist
-        await handleCreateSession();
+        // Automatically create a default global chat if none exist (lock to prevent double-initialization)
+        if (!isInitializingRef.current) {
+          isInitializingRef.current = true;
+          await handleCreateSession();
+          isInitializingRef.current = false;
+        }
       }
     } catch (err) {
       console.error('Failed to fetch global chat sessions:', err);

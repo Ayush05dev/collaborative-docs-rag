@@ -34,6 +34,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
   const { token } = useStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const isInitializingRef = useRef(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,8 +70,12 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
           setActiveSessionId(chatSessions[0]._id);
         }
       } else {
-        // Automatically create a default chat session if none exist
-        await handleCreateSession('New Chat');
+        // Automatically create a default chat session if none exist (lock to prevent double-initialization)
+        if (!isInitializingRef.current) {
+          isInitializingRef.current = true;
+          await handleCreateSession('New Chat');
+          isInitializingRef.current = false;
+        }
       }
     } catch (err) {
       console.error('Failed to fetch chat sessions:', err);
