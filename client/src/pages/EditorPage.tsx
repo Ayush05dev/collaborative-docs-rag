@@ -168,7 +168,6 @@ export default function EditorPage() {
   if (!doc) return <div className="flex h-screen items-center justify-center text-theme-secondary">Loading...</div>;
 
   const currentUserRole = (String(doc.owner) === String(user?._id)) ? 'owner' : (doc.roles?.find((r: any) => String(r.userId) === String(user?._id))?.role || 'viewer');
-  const isOwner = String(doc.owner) === String(user?._id);
 
   const toggleChat = () => {
       if (!showChat) {
