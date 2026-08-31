@@ -10,7 +10,7 @@ export const initSocket = (token: string) => {
     }
     return socket;
   }
-  socket = io(import.meta.env.VITE_API_URL || 'http://localhost:5000', {
+  socket = io(import.meta.env.VITE_API_URL || '', {
     auth: { token },
     transports: ['websocket'],
   });

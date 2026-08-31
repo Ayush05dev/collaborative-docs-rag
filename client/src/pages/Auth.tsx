@@ -19,7 +19,7 @@ export default function Auth() {
     try {
       setError('');
       setSuccessMessage('');
-      const res = await axios.post('http://localhost:5000/api/auth/google', {
+      const res = await axios.post('/api/auth/google', {
         credential: response.credential
       });
       setAuth(res.data.user, res.data.token);
@@ -73,7 +73,7 @@ export default function Auth() {
         ? { email, password } 
         : { username: name, email, password };
 
-      const res = await axios.post(`http://localhost:5000${endpoint}`, payload);
+      const res = await axios.post(`${endpoint}`, payload);
       
       if (isLogin) {
         setAuth(res.data.user, res.data.token);
@@ -144,7 +144,7 @@ export default function Auth() {
           <div className="rounded-xl bg-purple-600 p-2.5 shadow-lg shadow-purple-600/25">
             <FileText className="h-6 w-6 text-white" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-theme-primary">OpSync</h1>
+          <h1 className="text-2xl font-black tracking-tight text-theme-primary">MindMesh</h1>
         </div>
         
         <h2 className="mb-6 text-center text-xl font-black uppercase tracking-wider text-theme-primary">

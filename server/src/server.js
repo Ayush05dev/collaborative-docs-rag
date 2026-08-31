@@ -75,8 +75,8 @@ if (process.env.REDIS_URL) {
 app.set('io', io);
 socketHandler(io);
 
-// Boot background AI indexing worker if Redis URL is configured
-if (process.env.REDIS_URL) {
+// Boot background AI indexing worker if Redis URL is configured and worker is enabled
+if (process.env.REDIS_URL && (process.env.NODE_ENV !== 'production' || process.env.RUN_WORKER === 'true')) {
   require('./services/aiWorker');
   console.log('Background AI indexing worker booted.');
 }

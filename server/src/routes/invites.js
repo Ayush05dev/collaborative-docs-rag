@@ -55,7 +55,7 @@ router.post('/invite', auth, async (req, res) => {
         // Return 201 with success note warning the client they aren't registered yet
         return res.status(201).json({
           ...invite.toJSON(),
-          message: `Invitation registered! "${cleanEmail}" is not signed up on OpSync yet, but they will receive document access as soon as they register.`
+          message: `Invitation registered! "${cleanEmail}" is not signed up on MindMesh yet, but they will receive document access as soon as they register.`
         });
     }
     

@@ -13,7 +13,7 @@ cloudinary.config({
  * @param {string} folder - Destination folder on Cloudinary.
  * @returns {Promise<object>} Cloudinary upload result object.
  */
-const uploadToCloudinary = (fileBuffer, folder = 'opsync') => {
+const uploadToCloudinary = (fileBuffer, folder = 'mindmesh') => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       { folder, resource_type: 'auto' },

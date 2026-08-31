@@ -79,7 +79,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
     formData.append('image', file);
     formData.append('documentId', documentId);
 
-    const res = await axios.post('http://localhost:5000/api/assets/upload', formData, {
+    const res = await axios.post('/api/assets/upload', formData, {
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'multipart/form-data',
@@ -109,7 +109,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
     lastSavedContentRef.current = content;
     
     try {
-      await axios.put(`http://localhost:5000/api/docs/${documentId}/content`, 
+      await axios.put(`/api/docs/${documentId}/content`, 
         { content },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -126,7 +126,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
 
       if (isFirst) {
         try {
-          const res = await axios.get(`http://localhost:5000/api/docs/${documentId}`, {
+          const res = await axios.get(`/api/docs/${documentId}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           const contentToLoad = initialContent || res.data.doc.content;

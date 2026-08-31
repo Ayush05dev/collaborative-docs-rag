@@ -45,7 +45,7 @@ export default function GlobalAIPage() {
   const fetchSessions = async (selectFirst = false) => {
     if (!token) return;
     try {
-      const res = await axios.get('http://localhost:5000/api/ai/chats/document/global', {
+      const res = await axios.get('/api/ai/chats/document/global', {
         headers: { Authorization: `Bearer ${token}` }
       });
       const chatSessions = res.data;
@@ -78,7 +78,7 @@ export default function GlobalAIPage() {
 
     const fetchMessages = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/ai/chats/${activeSessionId}`, {
+        const res = await axios.get(`/api/ai/chats/${activeSessionId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setMessages(res.data.messages);
@@ -95,7 +95,7 @@ export default function GlobalAIPage() {
     if (!token) return;
     try {
       const res = await axios.post(
-        'http://localhost:5000/api/ai/chats',
+        '/api/ai/chats',
         { documentId: 'global', title: 'New Chat' },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -116,7 +116,7 @@ export default function GlobalAIPage() {
     if (!window.confirm('Are you sure you want to delete this chat session?')) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/ai/chats/${activeSessionId}`, {
+      await axios.delete(`/api/ai/chats/${activeSessionId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const updatedSessions = sessions.filter((s) => s._id !== activeSessionId);
@@ -235,7 +235,7 @@ export default function GlobalAIPage() {
       handleClearFile();
 
       // Submit route
-      const response = await fetch(`http://localhost:5000/api/ai/chats/${activeSessionId}/ask`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/ai/chats/${activeSessionId}/ask`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`

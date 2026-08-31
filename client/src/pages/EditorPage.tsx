@@ -94,7 +94,7 @@ export default function EditorPage() {
 
     const fetchDoc = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${id}`, {
+        const res = await axios.get(`/api/docs/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setDoc(res.data.doc);
@@ -107,7 +107,7 @@ export default function EditorPage() {
 
     const fetchCollabs = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${id}`, {
+        const res = await axios.get(`/api/docs/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setDoc((prev: any) => prev ? { 

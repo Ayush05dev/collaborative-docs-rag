@@ -33,7 +33,7 @@ export default function ChatSidebar({ documentId, onClose }: ChatSidebarProps) {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${documentId}/messages`, {
+        const res = await axios.get(`/api/docs/${documentId}/messages`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setMessages(res.data);

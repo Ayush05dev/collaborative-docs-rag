@@ -51,7 +51,7 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
 
   const fetchComments = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/comments/${documentId}`, {
+      const res = await axios.get(`/api/comments/${documentId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setComments(res.data);
@@ -72,7 +72,7 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
 
     try {
       const res = await axios.post(
-        'http://localhost:5000/api/comments',
+        '/api/comments',
         {
           documentId,
           content: newCommentText,
@@ -94,7 +94,7 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
 
     try {
       const res = await axios.post(
-        `http://localhost:5000/api/comments/${commentId}/reply`,
+        `/api/comments/${commentId}/reply`,
         { text },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -110,7 +110,7 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
     if (isViewer) return;
     try {
       const res = await axios.patch(
-        `http://localhost:5000/api/comments/${commentId}/resolve`,
+        `/api/comments/${commentId}/resolve`,
         { resolved: !currentStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -123,7 +123,7 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
   const handleDeleteComment = async (commentId: string) => {
     if (!window.confirm('Delete this comment thread forever?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/comments/${commentId}`, {
+      await axios.delete(`/api/comments/${commentId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setComments((prev) => prev.filter((c) => c._id !== commentId));

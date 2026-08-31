@@ -18,7 +18,7 @@ export default function NotificationBell() {
 
   const fetchInvites = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/invites', {
+      const res = await axios.get('/api/invites', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setInvites(res.data);
@@ -52,7 +52,7 @@ export default function NotificationBell() {
 
   const respond = async (id: string, status: 'accepted' | 'rejected') => {
     try {
-      await axios.post(`http://localhost:5000/api/invites/${id}/respond`, 
+      await axios.post(`/api/invites/${id}/respond`, 
         { status },
         { headers: { Authorization: `Bearer ${token}` }}
       );

@@ -59,7 +59,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
   const fetchSessions = async (selectFirst = false) => {
     if (!token) return;
     try {
-      const res = await axios.get(`http://localhost:5000/api/ai/chats/document/${documentId}`, {
+      const res = await axios.get(`/api/ai/chats/document/${documentId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const chatSessions = res.data;
@@ -92,7 +92,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
 
     const fetchMessages = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/ai/chats/${activeSessionId}`, {
+        const res = await axios.get(`/api/ai/chats/${activeSessionId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setMessages(res.data.messages);
@@ -109,7 +109,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
     if (!token) return;
     try {
       const res = await axios.post(
-        'http://localhost:5000/api/ai/chats',
+        '/api/ai/chats',
         { documentId, title },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -129,7 +129,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
     if (!window.confirm('Are you sure you want to delete this chat session?')) return;
 
     try {
-      await axios.delete(`http://localhost:5000/api/ai/chats/${activeSessionId}`, {
+      await axios.delete(`/api/ai/chats/${activeSessionId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -164,7 +164,7 @@ export default function AISidebar({ documentId, onClose }: AISidebarProps) {
     setMessages((prev) => [...prev, tempUserMsg, tempAiMsg]);
 
     try {
-      const response = await fetch(`http://localhost:5000/api/ai/chats/${activeSessionId}/ask`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/ai/chats/${activeSessionId}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

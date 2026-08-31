@@ -33,7 +33,7 @@ export default function Dashboard() {
 
   const handleSearch = async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/search?q=${encodeURIComponent(searchQuery)}`, {
+      const res = await axios.get(`/api/search?q=${encodeURIComponent(searchQuery)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setDocs(res.data);
@@ -57,7 +57,7 @@ export default function Dashboard() {
 
   const fetchDocs = async () => {
     try {
-      const res = await axios.get('http://localhost:5000/api/docs', {
+      const res = await axios.get('/api/docs', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setDocs(res.data);
@@ -68,7 +68,7 @@ export default function Dashboard() {
 
   const createDoc = async () => {
     try {
-      const res = await axios.post('http://localhost:5000/api/docs', 
+      const res = await axios.post('/api/docs', 
         { title: 'Untitled Document' },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -82,7 +82,7 @@ export default function Dashboard() {
     e.stopPropagation();
     if (!window.confirm('Delete this document forever?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/docs/${id}`, {
+      await axios.delete(`/api/docs/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setDocs(docs.filter(d => d._id !== id));

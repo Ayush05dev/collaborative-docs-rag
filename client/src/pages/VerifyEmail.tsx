@@ -22,7 +22,7 @@ export default function VerifyEmail() {
 
     const verify = async () => {
       try {
-        const res = await axios.post('http://localhost:5000/api/auth/verify', { token });
+        const res = await axios.post('/api/auth/verify', { token });
         setStatus('success');
         setMessage('Your email has been verified successfully!');
         

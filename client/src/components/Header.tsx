@@ -48,7 +48,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
     if (!profileName.trim() || !token) return;
     setProfileStatus('Saving...');
     try {
-      const res = await axios.patch('http://localhost:5000/api/auth/profile', 
+      const res = await axios.patch('/api/auth/profile', 
         { username: profileName },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -71,7 +71,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   const fetchInvitations = async () => {
     if (!id || !token) return;
     try {
-      const res = await axios.get(`http://localhost:5000/api/docs/${id}/invitations`, {
+      const res = await axios.get(`/api/docs/${id}/invitations`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setInvitations(res.data);
@@ -114,7 +114,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
       return;
     }
     try {
-      await axios.put(`http://localhost:5000/api/docs/${id}`, 
+      await axios.put(`/api/docs/${id}`, 
         { title: currentTitle },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -131,7 +131,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
     e.preventDefault();
     setInviteStatus('Sending...');
     try {
-      await axios.post('http://localhost:5000/api/invites/invite', 
+      await axios.post('/api/invites/invite', 
         { documentId: id, email: inviteEmail, role: inviteRole },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -150,7 +150,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   const updateCollaboratorRole = async (collabId: string, role: string) => {
     if (!id || !isOwner) return;
     try {
-      const res = await axios.patch(`http://localhost:5000/api/docs/${id}/collaborators/${collabId}`, 
+      const res = await axios.patch(`/api/docs/${id}/collaborators/${collabId}`, 
         { role },
         { headers: { Authorization: `Bearer ${token}` }}
       );
@@ -163,7 +163,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   const cancelInvitation = async (inviteId: string) => {
     if (!id || !token) return;
     try {
-      await axios.delete(`http://localhost:5000/api/docs/${id}/invitations/${inviteId}`, {
+      await axios.delete(`/api/docs/${id}/invitations/${inviteId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       fetchInvitations();
@@ -175,7 +175,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   const removeCollaborator = async (collabId: string) => {
     if (!id || !isOwner) return;
     try {
-      const res = await axios.delete(`http://localhost:5000/api/docs/${id}/collaborators/${collabId}`, {
+      const res = await axios.delete(`/api/docs/${id}/collaborators/${collabId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (onCollaboratorsChange) onCollaboratorsChange(res.data);
@@ -186,7 +186,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
 
   const handleLogout = async () => {
     try {
-      await axios.post('http://localhost:5000/api/auth/logout');
+      await axios.post('/api/auth/logout');
     } catch (err) {
       console.error('Backend logout failed:', err);
     }
@@ -255,7 +255,7 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
                  <div className="rounded bg-theme-accent p-1.5 shadow-lg shadow-blue-600/20">
                     <FileText className="h-5 w-5 text-white" />
                  </div>
-                 <h1 className="text-xl font-black tracking-tight text-theme-primary">OpSync</h1>
+                 <h1 className="text-xl font-black tracking-tight text-theme-primary">MindMesh</h1>
               </div>
             )}
           </div>
