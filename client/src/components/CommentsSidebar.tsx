@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Send, Trash2, CheckCircle2, MessageSquare, CornerDownRight } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import axios from 'axios';
@@ -45,8 +45,6 @@ export default function CommentsSidebar({ documentId, currentUserRole, activeSel
   const [replyTexts, setReplyTexts] = useState<{ [commentId: string]: string }>({});
   const [showResolved, setShowResolved] = useState(false);
   const { user, token } = useStore();
-  const commentsEndRef = useRef<HTMLDivElement>(null);
-
   const isViewer = currentUserRole === 'viewer';
 
   const fetchComments = async () => {
