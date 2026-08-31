@@ -24,6 +24,37 @@ function getUserColor(id: string) {
   return COLORS[Math.abs(hash) % COLORS.length];
 }
 
+class MockProvider {
+  public awareness: any;
+  public doc: any;
+  public synced: boolean = true;
+  private listeners: { [key: string]: Function[] } = {};
+
+  constructor(doc: any, awareness: any) {
+    this.doc = doc;
+    this.awareness = awareness;
+  }
+
+  on(event: string, callback: Function) {
+    if (!this.listeners[event]) this.listeners[event] = [];
+    this.listeners[event].push(callback);
+    if (event === 'sync') {
+      setTimeout(() => callback(true), 0);
+    }
+  }
+
+  off(event: string, callback: Function) {
+    if (!this.listeners[event]) return;
+    this.listeners[event] = this.listeners[event].filter(cb => cb !== callback);
+  }
+
+  emit(event: string, ...args: any[]) {
+    if (this.listeners[event]) {
+      this.listeners[event].forEach(cb => cb(...args));
+    }
+  }
+}
+
 export default function Editor({ documentId, role, initialContent }: EditorProps) {
   const { user, token, darkMode } = useStore();
   const socket = getSocket();
@@ -36,6 +67,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   const yDoc = useMemo(() => new Y.Doc(), []);
   const yBlocks = yDoc.getXmlFragment('blocks');
   const awareness = useMemo(() => new awarenessProtocol.Awareness(yDoc), [yDoc]);
+  const provider = useMemo(() => new MockProvider(yDoc, awareness), [yDoc, awareness]);
 
   const uploadFile = async (file: File) => {
     if (!token) throw new Error('Not authenticated');
@@ -60,7 +92,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
         name: user?.username || 'Guest',
         color: getUserColor(user?._id || 'guest'),
       },
-      provider: { awareness } as any,
+      provider: provider as any,
     },
     uploadFile,
   });
@@ -108,6 +140,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
         }
       }
       setContentLoaded(true);
+      provider.emit('sync', true);
     };
 
     socket.on('joined_document', handleJoinedDocument);
@@ -116,7 +149,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
     return () => {
       socket.off('joined_document', handleJoinedDocument);
     };
-  }, [socket, token, documentId, initialContent, editor, contentLoaded]);
+  }, [socket, token, documentId, initialContent, editor, contentLoaded, provider]);
 
   useEffect(() => {
     if (!socket || !token || !contentLoaded) return;
@@ -158,6 +191,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
 
     socket.on('receive_initial_state', (state: Uint8Array) => {
         Y.applyUpdate(yDoc, new Uint8Array(state), 'initial');
+        provider.emit('sync', true);
     });
 
     return () => {
@@ -169,7 +203,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
       socket.off('receive_initial_state');
       yDoc.off('update', onLocalYUpdate);
     };
-  }, [socket, yDoc, awareness, token, contentLoaded, saveToDB, user]);
+  }, [socket, yDoc, awareness, token, contentLoaded, saveToDB, user, provider]);
 
   // Automatically trigger debounced autosave to DB as user types
   useEffect(() => {
