@@ -10,7 +10,11 @@ const documentSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     role: { type: String, enum: ['viewer', 'editor'], default: 'editor' }
   }],
-  operationCount: { type: Number, default: 0 }
+  operationCount: { type: Number, default: 0 },
+  lastIndexedHash: { type: String } // Track last semantic chunking hash to avoid redundant jobs
 }, { timestamps: true });
+
+// Define text indexes for keyword search matching
+documentSchema.index({ title: 'text', previewText: 'text' });
 
 module.exports = mongoose.model('Document', documentSchema);

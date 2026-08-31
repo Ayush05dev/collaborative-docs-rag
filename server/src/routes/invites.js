@@ -22,23 +22,54 @@ router.post('/invite', auth, async (req, res) => {
     const { documentId, email, role } = req.body;
     const cleanEmail = String(email).trim().toLowerCase();
     
+    // Verify target document permissions (User must be Owner)
+    const doc = await Document.findById(documentId);
+    if (!doc || doc.owner.toString() !== req.user._id) {
+      return res.status(403).json({ error: 'Unauthorized to invite others to this document' });
+    }
+
     console.log(`[INVITE] Searching for user with email: "${cleanEmail}"`);
     const invitee = await User.findOne({ email: cleanEmail });
-    
-    if (!invitee) {
-        console.log(`[INVITE] User with email "${cleanEmail}" not found in database.`);
-        return res.status(404).json({ error: `User with email "${cleanEmail}" not found. Please make sure they have signed up for OpSync.` });
+
+    // Check for existing pending invitation for this email
+    const existingInvite = await Invitation.findOne({ 
+      documentId, 
+      email: cleanEmail, 
+      status: 'pending' 
+    });
+    if (existingInvite) {
+      return res.status(400).json({ error: 'Invitation already sent to this email address' });
     }
     
-    if (invitee._id.toString() === req.user._id) return res.status(400).json({ error: 'Cannot invite yourself' });
+    let invite;
+    if (!invitee) {
+        console.log(`[INVITE] User with email "${cleanEmail}" not found. Saving unregistered pending invite.`);
+        invite = new Invitation({ 
+          documentId, 
+          inviterId: req.user._id, 
+          email: cleanEmail, 
+          role: role || 'editor' 
+        });
+        await invite.save();
+        
+        // Return 201 with success note warning the client they aren't registered yet
+        return res.status(201).json({
+          ...invite.toJSON(),
+          message: `Invitation registered! "${cleanEmail}" is not signed up on MindMesh yet, but they will receive document access as soon as they register.`
+        });
+    }
+    
+    if (invitee._id.toString() === req.user._id) {
+      return res.status(400).json({ error: 'Cannot invite yourself' });
+    }
 
-    const doc = await Document.findById(documentId);
-    if (!doc || doc.owner.toString() !== req.user._id) return res.status(403).json({ error: 'Unauthorized to invite others to this document' });
-
-    const existingInvite = await Invitation.findOne({ documentId, inviteeId: invitee._id, status: 'pending' });
-    if (existingInvite) return res.status(400).json({ error: 'Invitation already sent to this user' });
-
-    const invite = new Invitation({ documentId, inviterId: req.user._id, inviteeId: invitee._id, role: role || 'editor' });
+    invite = new Invitation({ 
+      documentId, 
+      inviterId: req.user._id, 
+      inviteeId: invitee._id, 
+      email: cleanEmail, 
+      role: role || 'editor' 
+    });
     await invite.save();
 
     // Real-time notify via Socket.io

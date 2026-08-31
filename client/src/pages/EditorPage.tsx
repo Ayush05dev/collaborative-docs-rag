@@ -6,7 +6,8 @@ import { initSocket, disconnectSocket } from '../socket';
 import Editor from '../components/Editor';
 import Header from '../components/Header';
 import ChatSidebar from '../components/ChatSidebar';
-import VersionHistory from '../components/VersionHistory';
+import CommentsSidebar from '../components/CommentsSidebar';
+import AISidebar from '../components/AISidebar';
 
 interface ContentRestoredEvent {
   content: string;
@@ -20,11 +21,49 @@ export default function EditorPage() {
   const { id } = useParams<{ id: string }>();
   const [doc, setDoc] = useState<any>(null);
   const [showChat, setShowChat] = useState(false);
-  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [showAI, setShowAI] = useState(false);
+  const [activeSelection, setActiveSelection] = useState('');
   const [contentKey, setContentKey] = useState(0);
   const [restoredContent, setRestoredContent] = useState<string | null>(null);
   const showChatRef = useRef(showChat);
   const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const handleSelection = () => {
+      const selection = window.getSelection();
+      const text = selection ? selection.toString().trim() : '';
+      
+      const activeElement = document.activeElement;
+      // Do not clear the selection if focus shifted to comment input/textarea fields
+      if (!text && activeElement && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA')) {
+        return;
+      }
+
+      if (text && selection?.anchorNode) {
+        const anchorElement = selection.anchorNode.nodeType === Node.TEXT_NODE 
+          ? selection.anchorNode.parentElement 
+          : selection.anchorNode as Element;
+        
+        const isInsideEditor = anchorElement && (
+          anchorElement.closest('.bn-editor') || 
+          anchorElement.closest('.bn-container') || 
+          anchorElement.closest('[contenteditable="true"]')
+        );
+        
+        if (isInsideEditor) {
+          setActiveSelection(text);
+          return;
+        }
+      }
+
+      if (!text) {
+        setActiveSelection('');
+      }
+    };
+    document.addEventListener('selectionchange', handleSelection);
+    return () => document.removeEventListener('selectionchange', handleSelection);
+  }, []);
 
   useEffect(() => {
     showChatRef.current = showChat;
@@ -37,19 +76,6 @@ export default function EditorPage() {
     setRestoredContent(data.content);
     setContentKey(prev => prev + 1);
   }, []);
-
-  const createSnapshot = useCallback(async () => {
-    if (!id || !token) return;
-    
-    try {
-      await axios.post(`http://localhost:5000/api/docs/${id}/snapshots`,
-        { description: 'Session snapshot' },
-        { headers: { Authorization: `Bearer ${token}` }}
-      );
-    } catch (err) {
-      console.error('Failed to create snapshot:', err);
-    }
-  }, [id, token]);
 
   useEffect(() => {
     if (!id || !token || !user) return;
@@ -68,7 +94,7 @@ export default function EditorPage() {
 
     const fetchDoc = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${id}`, {
+        const res = await axios.get(`/api/docs/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setDoc(res.data.doc);
@@ -81,7 +107,7 @@ export default function EditorPage() {
 
     const fetchCollabs = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/docs/${id}`, {
+        const res = await axios.get(`/api/docs/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setDoc((prev: any) => prev ? { 
@@ -127,7 +153,6 @@ export default function EditorPage() {
     socket.on('invitation_responded', () => {
         fetchCollabs();
     });
-    socket.on('content_restored', handleContentRestored);
 
     return () => {
       socket.off('title_updated', onTitleUpdated);
@@ -135,7 +160,6 @@ export default function EditorPage() {
       socket.off('collaborator_removed', onCollaboratorRemoved);
       socket.off('invitation_responded');
       socket.off('receive_message', onMessage);
-      socket.off('content_restored', handleContentRestored);
       socket.emit('leave_document');
       disconnectSocket();
     };
@@ -147,13 +171,28 @@ export default function EditorPage() {
   const isOwner = String(doc.owner) === String(user?._id);
 
   const toggleChat = () => {
-      if (!showChat) setUnreadCount(0);
+      if (!showChat) {
+        setUnreadCount(0);
+        setShowComments(false);
+        setShowAI(false);
+      }
       setShowChat(!showChat);
   };
 
-  const handleRestore = () => {
-    setShowVersionHistory(false);
-    setContentKey(prev => prev + 1);
+  const toggleComments = () => {
+      if (!showComments) {
+        setShowChat(false);
+        setShowAI(false);
+      }
+      setShowComments(!showComments);
+  };
+
+  const toggleAI = () => {
+      if (!showAI) {
+        setShowChat(false);
+        setShowComments(false);
+      }
+      setShowAI(!showAI);
   };
 
   return (
@@ -167,37 +206,53 @@ export default function EditorPage() {
         onTitleChange={(newTitle) => setDoc({ ...doc, title: newTitle })}
         onCollaboratorsChange={(updatedDoc: any) => setDoc({ ...doc, collaborators: updatedDoc.collaborators, roles: updatedDoc.roles })}
         onChatToggle={toggleChat}
-        onVersionHistoryToggle={() => setShowVersionHistory(true)}
-        showVersionHistory={isOwner}
+        onCommentsToggle={toggleComments}
+        onAIToggle={toggleAI}
       />
       <div className="flex flex-1 overflow-hidden">
-        <main className="flex-1 overflow-hidden p-6 lg:p-8">
-          <div className="mx-auto h-full max-w-5xl overflow-hidden rounded-2xl bg-theme-secondary shadow-theme-lg border border-theme" key={`editor-${contentKey}`}>
+        <main className="flex-1 overflow-hidden p-6 lg:p-8 bg-theme-primary transition-all">
+          <div className="mx-auto h-full max-w-4xl overflow-hidden rounded-2xl bg-theme-secondary shadow-[0_24px_48px_rgba(0,0,0,0.12)] border border-theme" key={`editor-${contentKey}`}>
             <Editor 
               documentId={id!} 
               role={currentUserRole}
               initialContent={restoredContent || undefined}
-              onSave={createSnapshot}
             />
           </div>
         </main>
         
-        {showChat && (
-            <ChatSidebar 
-                documentId={id!} 
-                onClose={() => setShowChat(false)} 
-            />
-        )}
-      </div>
+        {/* Slide-In Chat Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showChat ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <ChatSidebar 
+              documentId={id!} 
+              onClose={() => setShowChat(false)} 
+          />
+        </div>
 
-      {showVersionHistory && (
-        <VersionHistory
-          documentId={id!}
-          isOwner={isOwner}
-          onClose={() => setShowVersionHistory(false)}
-          onRestore={handleRestore}
-        />
-      )}
+        {/* Slide-In Comments Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showComments ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <CommentsSidebar 
+              documentId={id!} 
+              currentUserRole={currentUserRole}
+              activeSelection={activeSelection}
+              onCommentCreated={() => setActiveSelection('')}
+              onClose={() => setShowComments(false)} 
+          />
+        </div>
+
+        {/* Slide-In AI Drawer */}
+        <div className={`transition-all duration-300 ease-in-out h-full overflow-hidden border-l border-theme ${
+          showAI ? 'w-80 opacity-100 translate-x-0' : 'w-0 opacity-0 translate-x-12 pointer-events-none'
+        }`}>
+          <AISidebar 
+              documentId={id!} 
+              onClose={() => setShowAI(false)} 
+          />
+        </div>
+      </div>
     </div>
   );
 }

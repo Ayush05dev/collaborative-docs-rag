@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getSocket } from '../socket';
+import { initSocket } from '../socket';
+import { useStore } from '../store/useStore';
 
 interface PresenceData {
   username: string;
@@ -8,19 +9,23 @@ interface PresenceData {
 
 export default function UserPresence({ documentId }: { documentId: string }) {
   const [users, setUsers] = useState<Map<string, PresenceData>>(new Map());
+  const { token } = useStore();
 
   useEffect(() => {
-    const socket = getSocket();
-    if (!socket) return;
+    if (!token) return;
+    const socket = initSocket(token);
 
-    socket.on('presence_update', (entries: [string, PresenceData][]) => {
+    const onPresenceUpdate = (entries: [string, PresenceData][]) => {
       setUsers(new Map(entries));
-    });
+    };
+
+    socket.on('presence_update', onPresenceUpdate);
+    socket.emit('get_current_presence', documentId);
 
     return () => {
-      socket.off('presence_update');
+      socket.off('presence_update', onPresenceUpdate);
     };
-  }, [documentId]);
+  }, [documentId, token]);
 
   return (
     <div className="flex items-center space-x-3">
