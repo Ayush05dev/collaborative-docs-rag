@@ -64,6 +64,10 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   const [contentLoaded, setContentLoaded] = useState(false);
   const lastSavedContentRef = useRef<string>('');
 
+  useEffect(() => {
+    setContentLoaded(false);
+  }, [token]);
+
   const yDoc = useMemo(() => new Y.Doc(), []);
   const yBlocks = yDoc.getXmlFragment('blocks');
   const awareness = useMemo(() => new awarenessProtocol.Awareness(yDoc), [yDoc]);
@@ -98,7 +102,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   });
 
   const saveToDB = useCallback(async () => {
-    if (!token) return;
+    if (!token || !contentLoaded) return;
     
     const content = JSON.stringify(editor.topLevelBlocks);
     if (content === lastSavedContentRef.current) return;
@@ -112,7 +116,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
     } catch (err) { 
       console.error('Save failed');
     }
-  }, [token, documentId, editor.topLevelBlocks]);
+  }, [token, documentId, editor.topLevelBlocks, contentLoaded]);
 
   useEffect(() => {
     if (!socket || !token || contentLoaded) return;

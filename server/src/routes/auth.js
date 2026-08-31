@@ -300,4 +300,44 @@ router.post('/logout', async (req, res) => {
   }
 });
 
+// 7. Update User Profile Name
+const authMiddleware = require('../middleware/auth');
+router.patch('/profile', authMiddleware, async (req, res) => {
+  try {
+    const { username } = req.body;
+    if (!username || !username.trim()) {
+      return res.status(400).json({ error: 'Name is required' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    user.username = username.trim();
+    await user.save();
+
+    // Re-generate and sign tokens containing the updated username
+    const accessToken = generateAccessToken(user);
+    const refreshToken = generateRefreshToken(user);
+
+    // Save refresh token in DB
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await new RefreshToken({ userId: user._id, token: refreshToken, expiresAt }).save();
+
+    // Set cookie
+    sendRefreshTokenCookie(res, refreshToken);
+
+    res.json({
+      token: accessToken,
+      user: {
+        _id: user._id,
+        username: user.username,
+        email: user.email
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

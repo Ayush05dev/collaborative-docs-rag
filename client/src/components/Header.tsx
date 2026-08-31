@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store/useStore';
-import { ArrowLeft, UserPlus, LogOut, FileText, X, Trash2, MessageSquare, MessageCircle, Sparkles, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, UserPlus, LogOut, FileText, X, Trash2, MessageSquare, MessageCircle, Sparkles, Sun, Moon, User } from 'lucide-react';
 import NotificationBell from './NotificationBell';
 import UserPresence from './UserPresence';
 import { getSocket } from '../socket';
@@ -23,7 +23,7 @@ interface HeaderProps {
 export default function Header({ type, docTitle, docOwner, docCollaborators, unreadMessages, onTitleChange, onCollaboratorsChange, onChatToggle, onCommentsToggle, onAIToggle }: HeaderProps) {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { user, token, logout, darkMode, toggleDarkMode } = useStore();
+  const { user, token, logout, darkMode, toggleDarkMode, setUser, setAuth } = useStore();
   
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -32,6 +32,37 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [currentTitle, setCurrentTitle] = useState(docTitle || '');
   const [invitations, setInvitations] = useState<any[]>([]);
+
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileName, setProfileName] = useState(user?.username || '');
+  const [profileStatus, setProfileStatus] = useState('');
+
+  useEffect(() => {
+    if (user?.username) {
+      setProfileName(user.username);
+    }
+  }, [user]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !token) return;
+    setProfileStatus('Saving...');
+    try {
+      const res = await axios.patch('http://localhost:5000/api/auth/profile', 
+        { username: profileName },
+        { headers: { Authorization: `Bearer ${token}` }}
+      );
+      setAuth(res.data.user, res.data.token);
+      setProfileStatus('Name updated successfully!');
+      setTimeout(() => {
+        setProfileStatus('');
+        setShowProfileModal(false);
+      }, 1500);
+    } catch (err: any) {
+      console.error('Failed to update profile:', err);
+      setProfileStatus(err.response?.data?.error || 'Failed to update profile name');
+    }
+  };
 
   useEffect(() => {
     if (docTitle) setCurrentTitle(docTitle);
@@ -278,6 +309,18 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
             )}
             
             <button 
+              onClick={() => {
+                setProfileName(user?.username || '');
+                setProfileStatus('');
+                setShowProfileModal(true);
+              }}
+              title="Edit Profile"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm cursor-pointer"
+            >
+              <User className="h-5 w-5" />
+            </button>
+
+            <button 
               onClick={toggleDarkMode}
               title="Toggle Dark Mode"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-theme-tertiary text-theme-secondary hover:bg-theme-secondary transition-all border border-theme shadow-sm"
@@ -297,6 +340,60 @@ export default function Header({ type, docTitle, docOwner, docCollaborators, unr
           </div>
         </div>
       </header>
+
+      {showProfileModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
+          <div className="w-full max-w-md rounded-2xl bg-theme-secondary p-8 shadow-2xl animate-in fade-in zoom-in duration-200 border border-theme">
+            <div className="mb-6 flex items-center space-x-3">
+              <div className="rounded-xl bg-purple-600 p-2 shadow-lg shadow-purple-600/20 text-white">
+                <User className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-black tracking-tight text-theme-primary">Edit Profile</h2>
+                <p className="text-xs text-theme-muted uppercase font-bold tracking-tighter">Update your personal details</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateProfile} className="space-y-4">
+              <div>
+                <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-theme-secondary text-left">Full Name</label>
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  className="w-full rounded-xl border border-theme bg-theme-tertiary px-4 py-3 text-sm focus:bg-theme-secondary focus:border-theme-accent focus:ring-4 focus:ring-theme-accent/10 outline-none transition-all text-theme-primary"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  required
+                />
+              </div>
+
+              {profileStatus && (
+                <div className={`rounded-lg px-4 py-2 text-sm font-medium ${
+                  profileStatus.includes('successfully') ? 'bg-theme-success text-theme-success' : 'bg-theme-accent-light text-theme-accent'
+                }`}>
+                  {profileStatus}
+                </div>
+              )}
+
+              <div className="mt-6 flex justify-end space-x-3 pt-2">
+                <button 
+                  type="button" 
+                  onClick={() => setShowProfileModal(false)}
+                  className="rounded-xl px-5 py-2.5 text-sm font-bold text-theme-secondary hover:text-theme-primary transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  className="rounded-xl bg-purple-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-purple-600/10 hover:bg-purple-700 active:scale-95 transition-all cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {showInviteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
