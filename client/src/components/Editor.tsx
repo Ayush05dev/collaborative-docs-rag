@@ -213,7 +213,7 @@ export default function Editor({ documentId, role, initialContent }: EditorProps
   useEffect(() => {
     if (!contentLoaded) return;
 
-    let debounceTimeout: NodeJS.Timeout;
+    let debounceTimeout: any;
     
     const unsubscribe = editor.onChange(() => {
       clearTimeout(debounceTimeout);

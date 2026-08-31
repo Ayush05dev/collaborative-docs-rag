@@ -23,7 +23,7 @@ interface HeaderProps {
 export default function Header({ type, docTitle, docOwner, docCollaborators, unreadMessages, onTitleChange, onCollaboratorsChange, onChatToggle, onCommentsToggle, onAIToggle }: HeaderProps) {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { user, token, logout, darkMode, toggleDarkMode, setUser, setAuth } = useStore();
+  const { user, token, logout, darkMode, toggleDarkMode, setAuth } = useStore();
   
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');

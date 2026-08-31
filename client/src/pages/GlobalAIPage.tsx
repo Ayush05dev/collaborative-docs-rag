@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Send, Sparkles, Plus, Trash2, Bot, User, Paperclip, X, Menu, FileText, Image as ImageIcon } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import axios from 'axios';
